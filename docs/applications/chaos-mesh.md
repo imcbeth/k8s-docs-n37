@@ -12,9 +12,9 @@ Chaos Mesh is a CNCF incubating chaos engineering platform that enables controll
 | Property | Value |
 |----------|-------|
 | **Namespace** | `chaos-mesh` |
-| **Chart** | `chaos-mesh/chaos-mesh` v2.8.8 (as of 2026-11-21, verified against the cluster; images v2.8.8) |
+| **Chart** | `chaos-mesh/chaos-mesh` v2.8.9 (as of 2026-11-28, verified against the cluster; images v2.8.9) |
 | **ArgoCD App** | `chaos-mesh` (project: `infrastructure`, wave: `-3`) |
-| **Architecture** | ARM64 (`ghcr.io/chaos-mesh/*` images) |
+| **Architecture** | ARM64 (`ghcr.io/chaos-mesh/*` images, set explicitly with `images.registry: ghcr.io`) |
 | **Dashboard** | Port-forward only (no external ingress) |
 
 ## Purpose
@@ -29,6 +29,10 @@ Chaos Mesh provides controlled failure injection for:
 ## Why Chaos Mesh (not Litmus)
 
 Litmus has no official ARM64 container images and cannot run on the Raspberry Pi 5 cluster. Chaos Mesh provides official multi-arch images via `ghcr.io/chaos-mesh/*` with `linux/arm64` support.
+
+:::warning Chart 2.8.9 changed the default image registry
+From 2.8.9 the chart defaults `images.registry` to `cr.chaos-mesh.dev` (a proxy of ghcr.io). Gatekeeper's `allowed-repos` rejects it, so after the 2.8.9 sync on 2026-11-28 no new chaos-mesh pod could be created: the app sat at Synced/Progressing, one chaos-daemon and the dns-server stayed down, and the only trace was `FailedCreate` events. Our values now set `images.registry: ghcr.io` (homelab #1272), the same images, arm64 included.
+:::
 
 ## Architecture
 

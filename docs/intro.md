@@ -147,7 +147,14 @@ If you're new to this setup, start here:
 
 ## 📊 Recent Infrastructure Updates
 
-*Checked against the running cluster on 2026-11-22. Newest first.*
+*Checked against the running cluster on 2026-11-28. Newest first.*
+
+### Istio 1.31 and Calico 3.33 (November 2026)
+
+- **Istio 1.30.8 → 1.31.4** ahead of 1.30's end of life (2026-12-16): charts now from `blob.istio.io`, images from `docker.io/istio`. See [Istio](applications/istio)
+- **Calico 3.31.7 → 3.33.1** (tigera-operator v1.44.1) the same day, after Istio ran clean: Typha held through the calico-node roll so BGP routes were never withdrawn cluster-wide. The new operator adds a `calico-system` policy tier; see [Network Policies](security/network-policies)
+- **Renovate batch**: Argo CD chart 10.18.4, Argo Workflows 2.0.19, kube-prometheus-stack 93.11.1, Alertmanager v0.35.1, Chaos Mesh 2.8.9 (its new default image registry was blocked by Gatekeeper; pinned back to ghcr.io), CSI sidecars and external-snapshotter v8.7.1
+- **Back to baseline**: 38/38 applications Synced and Healthy, 108/108 Prometheus targets up
 
 ### NAS Patch and Node OS Updates (November 2026)
 
@@ -185,7 +192,7 @@ If you're new to this setup, start here:
 ### Kubernetes 1.36 (July 2026)
 
 - **Upgraded 1.35.0 → 1.36.3** across all five nodes with kubeadm
-- **Next**: Istio 1.31.4 and Calico 3.33.1 (weekend of 2026-11-28), then Kubernetes 1.37.1 (weekend of 2026-12-05)
+- **Next**: Kubernetes 1.37.1 (weekend of 2026-12-05); its prerequisites, Istio 1.31.4 and Calico 3.33.1, were done on 2026-11-28
 
 ### Platform Additions (March–June 2026)
 
@@ -199,14 +206,14 @@ If you're new to this setup, start here:
 
 - **Tigera Operator**: Migrated Calico CNI from manifest-based to operator-managed
 - **Namespace**: `calico-system` (previously `kube-system`)
-- **Version**: Calico v3.31.7 via Tigera Operator (tigera/operator v1.40.15)
+- **Version**: Calico v3.33.1 via Tigera Operator (tigera/operator v1.44.1)
 - **Typha**: Deployed with topology spread constraints across all nodes
 - **ArgoCD Managed**: Sync-wave -100 for foundational infrastructure
 
 ### Service Mesh (since January 2026)
 
 - **Istio Ambient Mode**: Sidecar-less service mesh for zero-trust networking
-- **Version**: Istio 1.30.8 (1.31.4 planned for 2026-11-28; 1.30 reaches end of life on 2026-12-16)
+- **Version**: Istio 1.31.4 (upgraded from 1.30.8 on 2026-11-28)
 - **Components**: istiod, ztunnel (DaemonSet), istio-cni
 - **mTLS**: Automatic L4 encryption between services
 - **11 Namespaces in Mesh**: argo-events, argo-workflows, default, flink-demo, flink-operator, kafka, localstack, loki, strimzi-system, trivy-system, unipoller
@@ -286,14 +293,14 @@ If you're new to this setup, start here:
 
 ### Network Policies (since January 2026)
 
-- **Namespace Isolation**: 29 of 34 namespaces have Kubernetes NetworkPolicies (the rest are `kube-node-lease`, `kube-public` and three test or staging namespaces)
+- **Namespace Isolation**: 28 of 34 namespaces have Kubernetes NetworkPolicies (the rest are `kube-node-lease`, `kube-public`, three test or staging namespaces, and `calico-system`, which since Calico 3.33 is covered by the operator's own Calico policy tier instead)
 - **Allow-List Approach**: Default-deny with explicit allow rules, ingress and egress
 - **Monitoring Preserved**: Prometheus metrics scraping allowed across all policies
 - **GitOps Managed**: ArgoCD Application at sync-wave -40
 
 ### Monitoring Stack
 
-- **kube-prometheus-stack 93.6.1**: Fully GitOps-managed via ArgoCD
+- **kube-prometheus-stack 93.11.1**: Fully GitOps-managed via ArgoCD
 - **Grafana Dashboards**: 53 dashboard ConfigMaps provisioned from git
 - **Alert Management**: 54 PrometheusRule resources for infrastructure and application alerts
 - **Multi-Source Deployment**: Helm chart + custom values managed in git

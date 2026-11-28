@@ -11,7 +11,7 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 - **Namespace:** `default`
 - **Helm Chart:** `prometheus-community/kube-prometheus-stack`
-- **Chart Version:** `93.6.1` (as of 2026-11-21, verified against the cluster; Renovate PR #1239). Three chart-major bumps in quick succession: 87→89 (PR #854) and 89→90 (PR #873), both on 2026-09-06/07. Running images (2026-11-21): prometheus-operator `v0.95.2`, prometheus `v3.16.0`, alertmanager `v0.35.0`, grafana `13.3.1-distroless`, kube-state-metrics `v2.20.0`, node-exporter `v1.13.1-distroless`; thanos is in the chart but **not deployed** — see below. Chart v87 upgrade path requires the `crds.upgradeJob` — see Deployment Notes below for the Gatekeeper-compatible values.
+- **Chart Version:** `93.11.1` (as of 2026-11-28, verified against the cluster; Renovate PR #1258, operator unchanged so no CRD changes). Three chart-major bumps in quick succession: 87→89 (PR #854) and 89→90 (PR #873), both on 2026-09-06/07. Running images (2026-11-28): prometheus-operator `v0.95.2`, prometheus `v3.16.0`, alertmanager `v0.35.1`, grafana `13.3.2-distroless`, kube-state-metrics `v2.20.0`, node-exporter `v1.13.1-distroless`; thanos is in the chart but **not deployed** — see below. Chart v87 upgrade path requires the `crds.upgradeJob` — see Deployment Notes below for the Gatekeeper-compatible values.
 - **App Version:** `v0.95.2` (prometheus-operator)
 - **Deployment:** Managed by ArgoCD
 - **Sync Wave:** `-15` (deploys after UniFi Poller, before cert-manager)
@@ -37,7 +37,7 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 **Purpose:** Metrics visualization and dashboarding
 
-- **Version:** `13.3.1` (`grafana/grafana:13.3.1-distroless`)
+- **Version:** `13.3.2` (`grafana/grafana:13.3.2-distroless`; probes on `/healthz` since chart 93.11.1)
 - **Replicas:** 1
 - **Authentication:** Admin credentials stored in secret
 - **Datasource:** Pre-configured Prometheus datasource

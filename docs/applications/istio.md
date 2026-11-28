@@ -4,11 +4,16 @@
 
 Istio Ambient mode provides a sidecarless service mesh architecture for the homelab cluster. It handles mTLS encryption, L4 authorization, and telemetry without injecting sidecar proxies into application pods.
 
-**Version:** 1.30.8 (Helm charts: base, istiod, cni, ztunnel)
-**Last Updated:** 2026-11-21
+**Version:** 1.31.4 (Helm charts: base, istiod, cni, ztunnel; images `docker.io/istio`)
+**Last Updated:** 2026-11-28
 
-:::warning Istio 1.30 reaches end of life on 2026-12-16
-The charts come from `istio-release.storage.googleapis.com/charts`, which stopped publishing at 1.30.8; newer releases are at `blob.istio.io/istio-release/charts`, so Renovate never proposed 1.31. The repo switch and the upgrade to 1.31.4 are planned for the weekend of 2026-11-28 (homelab `runbooks/k8s-1.37-upgrade.md`, Phase 2; TODO O25).
+:::info 1.30.8 → 1.31.4 (2026-11-28)
+The charts used to come from `istio-release.storage.googleapis.com/charts`, which stopped at 1.31.0-rc.0, so Renovate never proposed 1.31 and 1.30's end of life (2026-12-16) would have passed silently. Done in two PRs (homelab `runbooks/k8s-1.37-upgrade.md`, Phase 2; TODO O25):
+
+1. **Repo switch at the same version (#1273):** `repoURL: https://blob.istio.io/istio-release/charts` (it answers with a 308 to `istio-release.r2.istio.io`, which Helm and Argo CD follow). The 1.30.8 tarballs had identical sha256 from both repos, and no pod restarted. Renovate now groups the four charts as `istio`, capped `<1.32`, so it cannot skip a minor.
+2. **Upgrade (#1274):** rendered with our values, the istiod Deployment, mesh ConfigMap, Service and webhooks were identical apart from version and image hub (`registry.istio.io/release` → `docker.io/istio`; Istio is switching registry.istio.io off). `PILOT_AUTO_SEND_UNHEALTHY_ENDPOINTS: "false"` keeps 1.30's behaviour: 1.31 sends unhealthy endpoints by default, which with single-replica backends puts Envoy into panic routing instead of a 503.
+
+Applying `istiod.yaml` rolls istiod *and* ztunnel (both Applications are in that file). The only effects were ~1 min of Prometheus scrape resets while each node's ztunnel restarted, and ztunnel retrying the CNI socket while istio-cni restarted. After: 7 proxies on 1.31.4, 108/108 targets.
 :::
 
 :::info Version history
@@ -19,7 +24,8 @@ Subsequent patch bumps:
 - **1.30.1** (2026-06-21, PR #741) — first bump appeared to need manual sync for CRD label drift; retrospectively (2026-07-12 empirical test) selfHeal handles this natively within 30-60s — don't panic-patch.
 - **1.30.2** (2026-07-16, PR #782)
 - **1.30.3** (2026-07-22, PR #826)
-- **1.30.4** (2026-09-06, PR #870) — current
+- **1.30.4** (2026-09-06, PR #870)
+- 1.30.5–1.30.8 via Renovate; **1.31.4** on 2026-11-28 (see above) — current
 
 All patches applied cleanly through auto-sync. Ambient-mode has been stable through the 1.30.x line.
 :::
@@ -423,5 +429,5 @@ kubectl delete namespace istio-system
 ## References
 
 - [Istio Ambient Mode Documentation](https://istio.io/latest/docs/ambient/)
-- [Istio Helm Charts](https://istio-release.storage.googleapis.com/charts)
+- [Istio Helm Charts](https://blob.istio.io/istio-release/charts)
 - [Ambient Mode Getting Started](https://istio.io/latest/docs/ambient/getting-started/)
