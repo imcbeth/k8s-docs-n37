@@ -155,17 +155,17 @@ Resource limits were added to all containers across the controller, node, and sn
 
 ## Version History
 
-### Current Versions (2026-10-08)
+### Current Versions (2026-11-28)
 
 | Component | Version | Notes |
 |-----------|---------|-------|
 | synology-csi | **v1.3.1** | Upgraded 2026-10-08 — latest **published** release; see below |
-| csi-attacher | v4.13.0 | Renovate-managed |
-| csi-node-driver-registrar | v2.18.0 | Renovate-managed |
-| csi-provisioner | v6.3.0 | Renovate-managed |
-| csi-resizer | v2.2.1 | Renovate-managed |
-| csi-snapshotter | v8.6.0 | Renovate-managed |
-| snapshot-controller | v8.6.0 | Pinned via kustomize `?ref=v8.6.0` |
+| csi-attacher | v4.13.1 | Renovate-managed |
+| csi-node-driver-registrar | v2.18.1 | Renovate-managed |
+| csi-provisioner | v6.4.1 | Renovate-managed |
+| csi-resizer | v2.3.1 | Renovate-managed |
+| csi-snapshotter | v8.7.1 | Renovate-managed |
+| snapshot-controller | v8.6.0 image | kustomize `?ref=v8.7.1` (CRDs v8.7.1); upstream's v8.7.1 manifests still pin the v8.6.0 controller image |
 
 The driver is deliberately excluded from Renovate (`ignoreDeps`); the sidecars are not. That
 asymmetry is intentional — see [Why the driver is pinned out of Renovate](#why-the-driver-is-pinned-out-of-renovate).

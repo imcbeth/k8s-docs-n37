@@ -14,7 +14,7 @@ Argo Workflows is the workflow engine for orchestrating parallel jobs on Kuberne
 |----------|-------|
 | **Namespace** | `argo-workflows` |
 | **Helm Chart** | `argo/argo-workflows` |
-| **Chart Version** | **2.0.18** (as of 2026-11-21, verified against the cluster; the 1.x → 2.x major bump was Renovate PR #885 on 2026-09-07) |
+| **Chart Version** | **2.0.19** (as of 2026-11-28, verified against the cluster; the 1.x → 2.x major bump was Renovate PR #885 on 2026-09-07) |
 | **App Version** | v4.1.6 |
 | **ArgoCD App** | `argo-workflows` |
 | **UI URL** | `https://workflows.k8s.n37.ca` |

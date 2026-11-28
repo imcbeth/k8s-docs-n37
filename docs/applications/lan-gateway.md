@@ -24,16 +24,17 @@ final release). The migration ran on 2026-11-15:
 | Item | Value |
 |------|-------|
 | Gateway | `istio-system/lan-gateway` |
-| Generated Deployment / Service | `lan-gateway-istio` (Envoy, `registry.istio.io` proxy image) |
+| Generated Deployment / Service | `lan-gateway-istio` (Envoy, `docker.io/istio/proxyv2` image since Istio 1.31.4) |
 | LoadBalancer IP | **10.0.10.11** (MetalLB, `metallb.io/loadBalancerIPs` annotation) |
 | ArgoCD Application | `istio-gateway`, sync wave -4 (after istiod and falco) |
 | Manifests | `manifests/base/istio-gateway/` (plain YAML, no kustomization) |
 | Replicas | 2, on different nodes, PDB `minAvailable: 1` |
 
 :::info Why istio-system
-The proxy image comes from `registry.istio.io`, which the Gatekeeper allowed-repos
-constraint rejects everywhere except the namespaces excluded from it. The gateway lives
-in `istio-system` for that reason.
+Until Istio 1.31 (2026-11-28) the proxy image came from `registry.istio.io`, which the
+Gatekeeper allowed-repos constraint rejects everywhere except the namespaces excluded from
+it, so the gateway was put in `istio-system`. The image is now on `docker.io/istio`, which
+the constraint allows; the gateway stays in `istio-system`.
 :::
 
 ---

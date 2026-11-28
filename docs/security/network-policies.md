@@ -9,7 +9,7 @@ NetworkPolicies provide namespace isolation and traffic control for the Raspberr
 
 ## Overview
 
-- **CNI:** Calico v3.31.7 (native NetworkPolicy support)
+- **CNI:** Calico v3.33.1 (native NetworkPolicy support)
 - **Service Mesh:** Istio Ambient (mTLS via HBONE tunneling)
 - **Deployment:** Managed by ArgoCD at sync-wave `-40`
 - **Approach:** Zero-trust (default-deny with explicit allow rules)
@@ -479,6 +479,46 @@ spec:
 :::warning Calico Selector Syntax
 Calico NetworkPolicy uses its own expression syntax (`app == 'blackbox-exporter'`), not the Kubernetes label selector format (`matchLabels: {app: blackbox-exporter}`).
 :::
+
+### The operator's `calico-system` tier (Calico 3.33+)
+
+Since Calico 3.33.1 (2026-11-28), tigera-operator creates a `calico-system` **policy tier**
+(order 100, `defaultAction: Deny`) with its own policies:
+
+| Policy | Selects | Effect |
+|---|---|---|
+| `calico-system.default-deny` | every pod in `calico-system` except calico-apiserver | deny anything the tier's other policies do not allow |
+| `calico-system.apiserver-access` | calico-apiserver | API traffic in; DNS and the Kubernetes API out |
+| `calico-system.kube-controller-access` | calico-kube-controllers | metrics (9094) only from `tigera-prometheus`, a Calico Enterprise namespace |
+| `calico-system.allow-prometheus-kube-controllers` | calico-kube-controllers | **ours** (homelab #1277): 9094 from the Prometheus pods in `default` |
+
+Without the last one Prometheus lost the kube-controllers target right after the upgrade (107/108)
+while the node itself still got a 200 from the pod. The allow has to live **in that tier**: the tier
+is evaluated before `default` and denies what its own policies leave unmatched, so an allow in our
+own tier is never reached. The operator leaves the extra policy alone. calico-node and Typha are
+hostNetwork, so these pod policies do not select them; the `csi-node-driver` pods are selected but
+need no inbound traffic.
+
+```yaml
+apiVersion: projectcalico.org/v3
+kind: NetworkPolicy
+metadata:
+  name: calico-system.allow-prometheus-kube-controllers
+  namespace: calico-system
+spec:
+  tier: calico-system
+  order: 0
+  selector: k8s-app == 'calico-kube-controllers'
+  types: [Ingress]
+  ingress:
+    - action: Allow
+      protocol: TCP
+      source:
+        namespaceSelector: kubernetes.io/metadata.name == 'default'
+        selector: app.kubernetes.io/name == 'prometheus'
+      destination:
+        ports: [9094]
+```
 
 ## Namespace Policy Details
 

@@ -290,7 +290,7 @@ mailed.
 |-------|----------|------------|
 | `ClusterRoleRBACIssuesIncreased` | warning | ClusterRole Critical or High RBAC findings rose vs. 24h ago (one alert per severity) |
 | `CriticalVulnerabilitiesIncreased` | warning | CRITICAL count across **running images, each counted once**, rose vs. 24h ago |
-| `ImageCriticalVulnerabilitiesHigh` | warning | A single image carries >10 CRITICALs (`for: 6h`; three accepted-risk images excluded by exact tag) |
+| `ImageCriticalVulnerabilitiesHigh` | warning | A single running image carries >10 CRITICALs, each image counted once (`for: 6h`; localstack 4.14.0 excluded by exact tag) |
 | `HighVulnerabilitiesIncreased` | info | HIGH count across running images, each counted once, rose vs. 24h ago |
 | `CriticalConfigurationIssues` | warning | Any Role/ClusterRole config audit report has a Critical finding |
 | `ExposedSecretsDetected` | critical | Critical/High secret found in an image (localstack excluded) |
@@ -352,7 +352,10 @@ The replacement asks two questions that *are* actionable:
 # 2. Is any single image an outlier worth prioritising?
 - alert: ImageCriticalVulnerabilitiesHigh
   expr: |
-    sum by (image_repository, image_tag) (trivy_image_vulnerabilities{severity="Critical"}) > 10
+    max by (image_repository, image_tag) (
+      trivy:running_image_vulnerabilities:max{severity="Critical"}
+        unless trivy:running_image_vulnerabilities:max{image_repository="localstack/localstack", image_tag="4.14.0"}
+    ) > 10
   for: 6h
 ```
 
@@ -394,7 +397,11 @@ deployed, so both alerts stay silent for 24h afterwards.
 An earlier note here (2026-09-07) concluded stale reports did not inflate the counts; for a
 standing total that was fair, but a 24h delta is exactly where they show up.
 
-`ImageCriticalVulnerabilitiesHigh` still sums raw reports: its threshold and allow-list were tuned on that.
+`ImageCriticalVulnerabilitiesHigh` moved to the same recording rule on 2026-11-28 (homelab #1275).
+Summing raw reports had it reporting `bitnami/kubectl:latest` (used by three CronJobs) as 60 criticals
+for 20 unique. With each running image counted once, two exemptions were no longer needed and were
+removed: argo-events v1.9.11 (7 unique, below the threshold) and argocd v3.5.6 (no longer running).
+localstack 4.14.0 stays exempt. bitnami/kubectl still fires, correctly: replacing it is TODO O27.
 
 ### Metrics
 
