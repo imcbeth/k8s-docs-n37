@@ -11,8 +11,9 @@ Velero provides backup and disaster recovery capabilities for the Raspberry Pi 5
 
 - **Namespace:** `velero`
 - **Helm Chart:** `vmware-tanzu/velero`
-- **Chart Version:** `12.2.5` (as of 2026-11-21, verified against the cluster; running image `velero/velero:v1.18.4`)
+- **Chart Version:** `12.2.5` (as of 2026-11-29, verified against the cluster; running image `velero/velero:v1.18.4`)
 - **App Version:** `v1.18.4`
+- **Velero 1.19 on hold** (2026-11-29, Renovate PR #1279 not merged): the 1.19 upgrade applies new CRDs first, chart 12.2.5 still ships 1.18's and we run `upgradeCRDs: false`; 1.19 also pairs with velero-plugin-for-aws v1.15, while we are pinned to v1.13.2 because v1.14+ sends `x-amz-tagging`, which Backblaze B2 rejects. Waits for a chart release with 1.19 and a plugin tested against B2.
 - **Deployment:** Managed by ArgoCD
 - **Backup Storage:** Backblaze B2 (production)
 - **Backup Strategy:** Daily PVC backups + Weekly cluster resource backups

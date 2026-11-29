@@ -147,7 +147,14 @@ If you're new to this setup, start here:
 
 ## 📊 Recent Infrastructure Updates
 
-*Checked against the running cluster on 2026-11-28. Newest first.*
+*Checked against the running cluster on 2026-11-29. Newest first.*
+
+### kube-prometheus-stack 94 and Argo CD 3.6.3 (November 2026)
+
+- **kube-prometheus-stack 93.11.1 → 94.2.2**: the bundled node-exporter chart 6.0 moved its default filesystem flags into a new `defaultArgs` list. Our values had copies of those flags, which would have passed each one twice and stopped node-exporter from starting; removed before the upgrade, so node-exporter did not even restart. See [kube-prometheus-stack](applications/kube-prometheus-stack)
+- **Argo CD chart 10.20.0** (Argo CD v3.6.3): repo-server and Redis no longer mount a service-account token
+- **alpine/k8s 1.37.3** for the in-cluster kubectl jobs
+- **Velero 1.19 held**: the chart does not ship 1.19's CRDs yet, and the AWS plugin is pinned for Backblaze B2. See [Velero](applications/velero)
 
 ### Istio 1.31 and Calico 3.33 (November 2026)
 
@@ -300,7 +307,7 @@ If you're new to this setup, start here:
 
 ### Monitoring Stack
 
-- **kube-prometheus-stack 93.11.1**: Fully GitOps-managed via ArgoCD
+- **kube-prometheus-stack 94.2.2**: Fully GitOps-managed via ArgoCD
 - **Grafana Dashboards**: 53 dashboard ConfigMaps provisioned from git
 - **Alert Management**: 54 PrometheusRule resources for infrastructure and application alerts
 - **Multi-Source Deployment**: Helm chart + custom values managed in git
