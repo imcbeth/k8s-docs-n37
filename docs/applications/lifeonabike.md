@@ -111,7 +111,7 @@ CRITICAL findings and fails the workflow on any CRITICAL that has a fixed versio
 
 #### Step 5: rollout-restart
 
-Uses `alpine/k8s:1.37.2` to run:
+Uses `alpine/k8s:1.37.3` to run:
 
 ```bash
 kubectl rollout restart deployment/web -n lifeonabike

@@ -5,27 +5,27 @@ description: "Current cluster component versions, upgrade history, and post-inst
 
 # Cluster Configuration
 
-## Current version state (as of 2026-07-30)
+## Current version state (as of 2026-12-05)
 
 | Component | Version | Notes |
 |---|---|---|
-| **Kubernetes** | **v1.36.3** | Upgraded 2026-07-30 from v1.35.0 via kubeadm |
-| kubelet (all 5 nodes) | v1.36.3-1.1 | apt-managed, hold-pinned |
-| kube-apiserver / -scheduler / -controller-manager | v1.36.3 | Static pods on control-plane |
-| kube-proxy | v1.36.3 | DaemonSet |
-| CoreDNS | v1.14.2 | Bumped by kubeadm during 1.36 upgrade (was v1.13.1) |
-| etcd | 3.6.8-0 | Bumped by kubeadm during 1.36 upgrade (was 3.6.6-0) |
+| **Kubernetes** | **v1.37.3** | Upgraded 2026-12-05 from v1.36.3 via kubeadm |
+| kubelet (all 5 nodes) | v1.37.3-1.1 | apt-managed, hold-pinned |
+| kube-apiserver / -scheduler / -controller-manager | v1.37.3 | Static pods on control-plane |
+| kube-proxy | v1.37.3 | DaemonSet |
+| CoreDNS | v1.14.6 | Bumped by kubeadm during the 1.37 upgrade (was v1.14.2) |
+| etcd | 3.7.0-0 | Bumped by kubeadm during the 1.37 upgrade (was 3.6.8-0) |
 | containerd | 2.2.1 | Unchanged through k8s minor bumps |
-| CNI: Calico (via Tigera Operator) | v3.31.4 | Independent of k8s upgrades |
-| Ambient mesh: Istio | 1.30.3 | Independent |
+| CNI: Calico (via Tigera Operator) | v3.33.1 | Operator v1.44.1; upgraded 2026-11-28 as a 1.37 prerequisite |
+| Ambient mesh: Istio | 1.31.4 | Upgraded 2026-11-28; 1.31 supports k8s 1.32–1.37 |
 | OS (all nodes) | Ubuntu 24.04.5 LTS | ARM64 |
-| Kernel (all nodes) | 6.8.0-1065-raspi | Applied 2026-10-24; reboot-required clear on all 5 |
+| Kernel (all nodes) | 6.8.0-1068-raspi | Applied 2026-11-22; reboot-required clear on all 5 |
 
 See [Hardware](../getting-started/hardware.md) for the per-node breakdown.
 
 ## Kubernetes upgrade procedure
 
-Full runbook lives in the homelab repo at `runbooks/k8s-1.36-upgrade.md` (parameterized for the 1.35 → 1.36 bump; re-use the same shape for future minor bumps).
+The current runbook lives in the homelab repo at `runbooks/k8s-1.37-upgrade.md` (1.36 → 1.37; `runbooks/k8s-1.36-upgrade.md` is the previous one). Re-use its shape for future minor bumps.
 
 **Summary of the kubeadm upgrade path:**
 
@@ -34,16 +34,17 @@ Full runbook lives in the homelab repo at `runbooks/k8s-1.36-upgrade.md` (parame
 3. **Switch apt repo** from `v1.<old>/deb` to `v1.<new>/deb` on the control-plane node.
 4. **Install target kubeadm** (`apt-mark unhold kubeadm && apt-get install kubeadm=<version>`).
 5. **`kubeadm upgrade plan`** — dry-run report; verify the proposed CoreDNS/etcd bumps look sane.
-6. **`kubeadm upgrade apply v<version>`** on control-plane. Static pods (apiserver, scheduler, controller-manager, etcd) roll automatically.
-7. **Drain control-plane**, upgrade `kubelet` + `kubectl`, restart kubelet, uncordon.
-8. **Per worker (rolling one at a time):**
+6. **Stop the Tigera operator** (Argo CD auto-sync off, scale to 0) until the control plane is back. See [Tigera operator start-up race](#tigera-operator-start-up-race) below.
+7. **`kubeadm upgrade apply v<version>`** on control-plane. Static pods (apiserver, scheduler, controller-manager, etcd) roll automatically. Re-check `--bind-address` on the scheduler and controller-manager afterwards.
+8. **Drain control-plane**, upgrade `kubelet` + `kubectl`, restart kubelet, uncordon. Then start the operator again and restore auto-sync.
+9. **Per worker (rolling one at a time):**
    - Drain
    - Switch apt repo + install kubeadm
    - `kubeadm upgrade node`
    - Install kubelet + kubectl, restart kubelet
    - Uncordon
-   - Observe ~5-10 min before moving to the next
-9. **Post-upgrade validation:** all nodes on the new version, ArgoCD 100% Synced+Healthy, no PVC RO cascades, alerts inactive.
+   - Observe ~5-10 min before moving to the next, and run `scripts/calico-ipam-check.py`
+10. **Post-upgrade validation:** all nodes on the new version, ArgoCD 100% Synced+Healthy, no PVC RO cascades, alerts inactive, Prometheus target count back to its pre-upgrade number.
 
 **Rollback:** feasible via apt re-pin to the previous version IF caught before etcd data-schema evolves significantly. Full etcd restore from Velero is the fallback.
 
@@ -51,10 +52,21 @@ Full runbook lives in the homelab repo at `runbooks/k8s-1.36-upgrade.md` (parame
 
 | Date | From | To | Notes |
 |---|---|---|---|
+| 2026-12-05 | v1.36.3 | v1.37.3 | One incident: the Tigera operator restarted during the control-plane restart and flipped Calico to v3 CRD mode on three nodes (two duplicate pod IPs). Recovered the same day; see below. kube-scheduler/-controller-manager `--bind-address` reverted again and was restored. |
 | 2026-07-30 | v1.35.0 | v1.36.3 | ~35 min total. Zero incidents, zero rollbacks. Pre-flight showed 0 incompatibilities. |
 | _(earlier)_ | prior versions | v1.35.0 | See git history of `runbooks/` in the homelab repo |
 
 ## Cluster-specific quirks to know
+
+### Tigera operator start-up race
+
+Tigera operator v1.44.1 (Calico 3.33) chooses its Calico API group once, when it starts, from API discovery. If it starts while kube-apiserver is itself restarting, discovery can show `projectcalico.org/v3` without `crd.projectcalico.org/v1`, and the operator switches Calico to **v3 CRD mode**. It creates 22 `<plural>.projectcalico.org` CRDs and re-renders calico-node with `CALICO_API_GROUP=projectcalico.org/v3`. Nodes in that mode allocate pod IPs from an empty IPAM store, so pod IPs can be duplicated while every node reports Ready.
+
+That happened during the 1.37.3 upgrade. Hence the step that stops the operator for the control-plane restart, and `scripts/calico-ipam-check.py` in the homelab repo, which compares every pod IP with the v1 IPAM. The recovery procedure is in the runbook, under _If the operator flips to v3 anyway_.
+
+### kubeadm reverts `--bind-address`
+
+`kubeadm upgrade apply` regenerates the static pod manifests from the `kubeadm-config` ConfigMap. Hand edits to `/etc/kubernetes/manifests/*.yaml` are lost, and `--bind-address=0.0.0.0` on kube-scheduler and kube-controller-manager (needed for their Prometheus targets) went back to `127.0.0.1` in both the 1.36 and 1.37 upgrades. The durable fix is `extraArgs` in the ClusterConfiguration.
 
 ### PVC RO cascade risk during drain
 

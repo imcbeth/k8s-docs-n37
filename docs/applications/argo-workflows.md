@@ -111,7 +111,7 @@ sequenceDiagram
 | `build` | `gcr.io/kaniko-project/executor:v1.24.0` | Builds the Docker image, pushes **only** the `<sha>` tag to Zot |
 | `scan` | `mirror.gcr.io/aquasec/trivy:0.76.2` | `image-gate/scan`: fails on any CRITICAL with a fixed version |
 | `promote` | `gcr.io/go-containerregistry/crane:v0.22.1` | `image-gate/promote`: retags the scanned `<sha>` as `latest` |
-| `deploy` | `alpine/k8s:1.37.2` | Runs `kubectl rollout restart deployment/web -n lifeonabike` |
+| `deploy` | `alpine/k8s:1.37.3` | Runs `kubectl rollout restart deployment/web -n lifeonabike` |
 
 ### Key Configuration
 
