@@ -12,7 +12,7 @@ Zot is a CNCF incubating, OCI-native container registry. It serves as the cluste
 | Property | Value |
 |----------|-------|
 | **Namespace** | `zot` |
-| **Chart** | `zot/zot` v0.1.135 (as of 2026-11-21, verified against the cluster; Renovate PR #1238) |
+| **Chart** | `zot/zot` v0.1.136 (as of 2026-12-05, verified against the cluster; Renovate PR #1286) |
 | **Image** | `ghcr.io/project-zot/zot:v2.1.23` (linux/arm64/v8) |
 | **ArgoCD App** | `zot` (project: `infrastructure`, wave: `-2`) |
 | **UI / API URL** | `https://registry.k8s.n37.ca` |

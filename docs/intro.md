@@ -196,10 +196,14 @@ If you're new to this setup, start here:
 - **[lifeonabike](applications/lifeonabike)**: a Go agent watches Strava for new rides, collects photos from an inbox share on the NAS, and opens pull requests on the site's repository
 - **SRE checks**: it also watches the public site and posts alerts straight to Alertmanager
 
+### Kubernetes 1.37 (December 2026)
+
+- **Upgraded 1.36.3 → 1.37.3** across all five nodes with kubeadm on 2026-12-05, after its prerequisites, Istio 1.31.4 and Calico 3.33.1, on 2026-11-28
+- **One incident**: the Tigera operator restarted mid-upgrade and switched Calico to v3 CRD mode on three nodes; recovered the same day. See [Cluster Configuration](kubernetes/cluster-configuration#tigera-operator-start-up-race)
+
 ### Kubernetes 1.36 (July 2026)
 
 - **Upgraded 1.35.0 → 1.36.3** across all five nodes with kubeadm
-- **Next**: Kubernetes 1.37.1 (weekend of 2026-12-05); its prerequisites, Istio 1.31.4 and Calico 3.33.1, were done on 2026-11-28
 
 ### Platform Additions (March–June 2026)
 
