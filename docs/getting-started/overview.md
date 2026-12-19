@@ -52,7 +52,7 @@ graph TB
 
 ### Kubernetes Layer
 
-- **Control Plane**: Single master node with HA storage
+- **Control Plane**: One control-plane node (not highly available; etcd runs on it alone)
 - **Worker Nodes**: 4x worker nodes for application workloads
 - **CNI**: Calico v3.33.1 via Tigera Operator for network policy and connectivity
 - **Storage**: Synology CSI for persistent volumes
@@ -63,6 +63,8 @@ graph TB
 - **Monitoring**: Prometheus, Grafana, and AlertManager
 - **DNS**: External-DNS with Cloudflare and UniFi providers
 - **Ingress**: Istio Gateway API LAN gateway with TLS (replaced NGINX Ingress Controller in November 2026)
+- **Service Mesh**: Istio ambient mode (mTLS between meshed namespaces)
+- **Backups**: Velero to Backblaze B2
 
 ## Design Principles
 
@@ -115,7 +117,11 @@ graph TB
 - **Total RAM**: 80GB across cluster
 - **Storage**: 1.28TB NVMe + NAS expansion
 - **Network**: Gigabit Ethernet with PoE+
-- **Power**: ~100W total consumption
+- **Power**: ~75-100W for the five nodes under load; ~140-180W with switch, router and NAS (see [Hardware](./hardware#power-budget))
 - **Availability**: 99%+ uptime with proper maintenance
 
 This architecture provides an excellent foundation for learning Kubernetes, cloud-native technologies, and modern infrastructure practices while maintaining reasonable costs and power consumption.
+
+---
+
+**Last Updated:** 2026-12-19

@@ -52,25 +52,25 @@ Ensure the following ports are available:
 
 ### Operating System
 
-- **Raspberry Pi OS Lite**: 64-bit version recommended
-- **Alternative**: Ubuntu Server 22.04 LTS for ARM64
+- **Ubuntu Server 24.04 LTS (ARM64)**: what this cluster runs (24.04.5, kernel `6.8.0-raspi`)
+- **Alternative**: Raspberry Pi OS Lite, 64-bit
 
 ### Required Tools
 
 Install these tools on your workstation:
 
 ```bash
-# kubectl - Kubernetes command-line tool
+# macOS (Homebrew)
+brew install kubectl helm kubeseal git
+
+# Linux (amd64 workstation; use arm64 in the URL on an ARM machine)
 curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-chmod +x kubectl
-sudo mv kubectl /usr/local/bin/
-
-# helm - Kubernetes package manager
-curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-
-# git - Version control
+chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
 sudo apt update && sudo apt install git -y
 ```
+
+Keep `kubectl` within one minor version of the cluster (v1.37). `kubeseal` is needed to create [Sealed Secrets](../security/secrets-management).
 
 ### Development Environment (Optional)
 
@@ -167,9 +167,11 @@ Once you have all prerequisites in place:
 
 1. **[Hardware Setup](./hardware)** - Physical assembly and configuration
 2. **[Kubernetes Installation](../kubernetes/installation)** - Cluster setup
-3. **Storage Configuration** - Persistent storage setup (coming soon)
-4. **Monitoring Setup** - Observability stack (coming soon)
+3. **[Synology CSI](../storage/synology-csi)** - Persistent storage setup
+4. **[Monitoring Overview](../monitoring/overview)** - Observability stack
 
 ---
+
+**Last Updated:** 2026-12-19
 
 **Note**: This setup assumes familiarity with Linux and networking concepts. If you're new to these technologies, consider starting with a single-node setup to gain experience before expanding to a full cluster.

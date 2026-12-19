@@ -147,13 +147,24 @@ If you're new to this setup, start here:
 
 ## 📊 Recent Infrastructure Updates
 
-*Checked against the running cluster on 2026-11-29. Newest first.*
+*Checked against the running cluster on 2026-12-19. Newest first.*
+
+### Kubernetes 1.37, Kafka 4.3 and Renovate Weekends (December 2026)
+
+- **Kubernetes 1.36.3 → 1.37.3** across all five nodes with kubeadm on 2026-12-05. One incident: the Tigera operator restarted mid-upgrade and switched Calico to v3 CRD mode on three nodes; recovered the same day. See [Cluster Configuration](kubernetes/cluster-configuration#tigera-operator-start-up-race)
+- **Kafka 4.2.2 → 4.3.2, then Strimzi 1.3.1 → 1.4.0** (2026-12-19): Strimzi 1.4 no longer supports Kafka 4.2, so the broker moved first. The metadata version is now 4.3-IV0, which cannot be downgraded. See [Kafka](applications/kafka)
+- **kube-prometheus-stack 94.2.2 → 96.9.0**: Grafana 13.4.0, Prometheus v3.17.0, operator v0.96.0. Alertmanager stays pinned to v0.35.1. See [kube-prometheus-stack](applications/kube-prometheus-stack)
+- **Istio 1.31.4 → 1.31.6**, **cert-manager v1.22.0**, **Argo CD v3.6.6** (chart 10.20.12), **Gatekeeper v3.24.0**, **Chaos Mesh 2.8.10**, **Velero 1.18.5** (1.19 still held)
+- **Argo CD repo-server memory 512Mi → 1Gi** after an out-of-memory kill during an upgrade left a stale git lock that kept 29 apps at sync `Unknown`
+- **Alloy keeps its log positions on the node** (`/var/lib/alloy`), so a rollout no longer re-reads every pod log. See [Loki](applications/loki)
+- **No more `:latest` kubectl image**: the compliance reporter, the flink-demo setup hook and the Argo health-check and backup-validation workflows use the pinned `alpine/k8s:1.37.4` instead of `bitnami/kubectl:latest`
+- **Kaniko** moved to the maintained `osscontainertools` fork after the upstream project was archived
+- **Back to baseline**: 38/38 applications Synced and Healthy
 
 ### kube-prometheus-stack 94 and Argo CD 3.6.3 (November 2026)
 
 - **kube-prometheus-stack 93.11.1 → 94.2.2**: the bundled node-exporter chart 6.0 moved its default filesystem flags into a new `defaultArgs` list. Our values had copies of those flags, which would have passed each one twice and stopped node-exporter from starting; removed before the upgrade, so node-exporter did not even restart. See [kube-prometheus-stack](applications/kube-prometheus-stack)
 - **Argo CD chart 10.20.0** (Argo CD v3.6.3): repo-server and Redis no longer mount a service-account token
-- **alpine/k8s 1.37.3** for the in-cluster kubectl jobs
 - **Velero 1.19 held**: the chart does not ship 1.19's CRDs yet, and the AWS plugin is pinned for Backblaze B2. See [Velero](applications/velero)
 
 ### Istio 1.31 and Calico 3.33 (November 2026)
@@ -196,11 +207,6 @@ If you're new to this setup, start here:
 - **[lifeonabike](applications/lifeonabike)**: a Go agent watches Strava for new rides, collects photos from an inbox share on the NAS, and opens pull requests on the site's repository
 - **SRE checks**: it also watches the public site and posts alerts straight to Alertmanager
 
-### Kubernetes 1.37 (December 2026)
-
-- **Upgraded 1.36.3 → 1.37.3** across all five nodes with kubeadm on 2026-12-05, after its prerequisites, Istio 1.31.4 and Calico 3.33.1, on 2026-11-28
-- **One incident**: the Tigera operator restarted mid-upgrade and switched Calico to v3 CRD mode on three nodes; recovered the same day. See [Cluster Configuration](kubernetes/cluster-configuration#tigera-operator-start-up-race)
-
 ### Kubernetes 1.36 (July 2026)
 
 - **Upgraded 1.35.0 → 1.36.3** across all five nodes with kubeadm
@@ -224,7 +230,7 @@ If you're new to this setup, start here:
 ### Service Mesh (since January 2026)
 
 - **Istio Ambient Mode**: Sidecar-less service mesh for zero-trust networking
-- **Version**: Istio 1.31.4 (upgraded from 1.30.8 on 2026-11-28)
+- **Version**: Istio 1.31.6 (1.31.4 on 2026-11-28, 1.31.6 on 2026-12-19)
 - **Components**: istiod, ztunnel (DaemonSet), istio-cni
 - **mTLS**: Automatic L4 encryption between services
 - **11 Namespaces in Mesh**: argo-events, argo-workflows, default, flink-demo, flink-operator, kafka, localstack, loki, strimzi-system, trivy-system, unipoller
@@ -240,15 +246,15 @@ If you're new to this setup, start here:
 ### Backup Strategy (since January 2026)
 
 - **Velero with Backblaze B2**: Production backup storage with 11 nines durability
-- **Daily ArgoCD Backup**: 1:30 AM, 30-day retention
-- **Daily Critical PVC Backup**: 2:00 AM, 30-day retention (default, loki, trivy-system, uptime-kuma, zot, lifeonabike)
-- **Weekly Cluster Backup**: 3:00 AM Sunday, 90-day retention
+- **Daily ArgoCD Backup**: 01:30 UTC, 30-day retention
+- **Daily Critical PVC Backup**: 02:00 UTC, 30-day retention (default, loki, trivy-system, uptime-kuma, zot, lifeonabike)
+- **Weekly Cluster Backup**: 03:00 UTC Sunday, 90-day retention
 - **CSI Snapshots**: Native Synology NAS snapshots via snapshot-controller (the NFS photo inbox cannot be CSI-snapshotted; see [Velero](applications/velero))
-- **Verified**: 72/72 retained backups Completed, and a restore validator tests restores on a schedule
+- **Verified**: 73/73 retained backups Completed, and a restore validator tests restores on a schedule
 
 ### Security Scanning (since January 2026)
 
-- **Trivy Operator**: Continuous container vulnerability scanning (113 VulnerabilityReports)
+- **Trivy Operator**: Continuous container vulnerability scanning (122 VulnerabilityReports)
 - **Vulnerability Reduction**: 81% reduction in CRITICAL (53 → 10) in the January remediation
 - **Compliance Reports**: CIS Kubernetes Benchmark, NSA Hardening Guidance, Pod Security Standards (baseline and restricted), summarised weekly to Alertmanager
 - **PrometheusRule Alerts**: Critical vulnerability notifications via AlertManager
@@ -266,7 +272,7 @@ If you're new to this setup, start here:
 - **ArgoCD Management**: Migrated UniFi Poller and kube-prometheus-stack to GitOps
 - **Automated Deployments**: All applications self-heal and auto-sync from git
 - **Resource Optimization**: Added CPU/memory limits for Pi cluster stability
-- **Container Pinning**: Images pinned to specific versions, with a few exceptions still on `latest` (such as `bitnami/kubectl` in maintenance jobs)
+- **Container Pinning**: Images pinned to specific versions; the last `:latest` image (`bitnami/kubectl` in maintenance jobs) was replaced in December 2026
 - **Namespace Organization**: Dedicated namespaces for better isolation
 
 ### Storage Infrastructure
@@ -296,7 +302,7 @@ If you're new to this setup, start here:
 
 ### Admission Control (since February 2026)
 
-- **OPA Gatekeeper**: Kubernetes admission control policy engine (v3.23.1)
+- **OPA Gatekeeper**: Kubernetes admission control policy engine (v3.24.0)
 - **5 Policies in Deny Mode**: Resource limits, allowed repos, required labels, block NodePort, container limits
 - **Exclusions per Policy**: Each constraint excludes only the namespaces it must (for example, system and operator namespaces whose pods it cannot change)
 - **0 Violations**: Across all five constraints and 38 ArgoCD applications
@@ -311,7 +317,7 @@ If you're new to this setup, start here:
 
 ### Monitoring Stack
 
-- **kube-prometheus-stack 94.2.2**: Fully GitOps-managed via ArgoCD
+- **kube-prometheus-stack 96.9.0**: Fully GitOps-managed via ArgoCD
 - **Grafana Dashboards**: 53 dashboard ConfigMaps provisioned from git
 - **Alert Management**: 54 PrometheusRule resources for infrastructure and application alerts
 - **Multi-Source Deployment**: Helm chart + custom values managed in git

@@ -143,12 +143,12 @@ Legend:
 - **Kubernetes Usage:**
   - iSCSI LUNs for Persistent Volumes
   - Synology CSI driver provisioning
-  - Storage classes: `synology-iscsi-delete`, `synology-iscsi-retain`
+  - Storage classes: `synology-iscsi-retain` (default), `synology-iscsi-delete`, and `-ssd` variants of both on the NVMe volume
   - Snapshot support via CSI VolumeSnapshots
 
 **Kubernetes Integration:**
 
-- **CSI Driver:** Synology CSI v1.2.1
+- **CSI Driver:** Synology CSI v1.3.1
 - **Features:**
   - Dynamic PVC provisioning
   - Volume expansion
@@ -350,15 +350,15 @@ Legend:
 
 **Current Kubernetes Usage:**
 
-- **Pods Running:** ~110 pods cluster-wide
-- **CPU Requests:** ~15-20% of total capacity
-- **Memory Requests:** ~40-50% of total capacity (32-40GB allocated)
+- **Pods Running:** ~150 pods cluster-wide (2026-12-19)
+- **CPU Requests:** ~35% of each worker's capacity
+- **Memory Requests:** ~25-33% per worker (~20GB of 80GB cluster-wide); limits reach 63-81% per worker
 - **Persistent Storage:** ~50-100GB on Synology NAS
 
 **Headroom:**
 
-- **CPU:** ~60-70% available for workload scaling
-- **Memory:** ~40-50% available
+- **CPU:** ~60% of requests still unallocated
+- **Memory:** ~70% of requests still unallocated; size by limits, not requests, when adding workloads
 - **Storage:** Expandable (add drives to NAS or expand RAID)
 
 ## Hardware Reliability
@@ -381,7 +381,7 @@ Legend:
 
 - **Firmware Updates:** As needed (monitor for critical Raspberry Pi EEPROM updates)
 - **OS Updates:** Monthly (Ubuntu security patches)
-- **Kubernetes:** Every 3-6 months (tested in staging first)
+- **Kubernetes:** One minor version at a time with kubeadm, after the mesh and CNI are on supported versions (there is no staging cluster; see [Cluster Maintenance](../kubernetes/cluster-maintenance))
 - **NAS DSM:** Quarterly or on security advisories
 - **Drive Health:** Monthly SMART checks
 
@@ -436,7 +436,7 @@ Legend:
 - Hardware cost: ~$3,000
 - Monthly power: ~$12.50-16.67 (≈$150-200/year)
 - Break-even vs cloud: 6-7 months
-- 5-year TCO savings: ~$25,000+- 5-year cloud cost: ~$27,000-36,000
+- 5-year cloud cost: ~$27,000-36,000
 - 5-year hardware + power: ~$3,900-4,200
 - 5-year TCO savings: ~$23,000-32,000
 
@@ -457,5 +457,5 @@ Legend:
 
 ---
 
-**Last Updated:** 2026-02-12
+**Last Updated:** 2026-12-19
 **Hardware Version:** v2.1 (UPS deployed, NAS upgraded: 12GB RAM + 1.6TB NVMe cache, LAG active)
