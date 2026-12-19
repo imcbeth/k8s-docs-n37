@@ -777,6 +777,7 @@ spec:
 
 ## Related Documentation
 
+- [Vertical Pod Autoscaler](./vpa.md) - resource recommendations (recommend-only)
 - [kube-prometheus-stack](./kube-prometheus-stack.md) - Long-term metrics storage and alerting
 - [ArgoCD](./argocd.md) - GitOps deployment management
 - [Velero](./velero.md) - Backup strategy (metrics-server config backed up)

@@ -197,6 +197,8 @@ Migrated from manifest-based Calico (kube-system) to Tigera Operator-managed (ca
 
 **ArgoCD Application:** `tigera-operator` (sync-wave: -100)
 
+Configuration, the IP pool, upgrades and the IPAM check: see [Calico (Tigera Operator)](./calico.md).
+
 ```yaml
 # Key Installation CR settings
 spec:

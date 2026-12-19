@@ -1341,6 +1341,7 @@ reintroduces whole-batch rejection.
 
 ## Related Documentation
 
+- [Grafana Alloy](./alloy.md) - the collector: pipeline, drop stage, positions, OTLP
 - [Monitoring Overview](../monitoring/overview.md)
 - [kube-prometheus-stack](kube-prometheus-stack.md)
 - [Storage Configuration](../storage/synology-csi.md)

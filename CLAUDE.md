@@ -14,11 +14,11 @@ docs/
 sidebars.ts       # Docusaurus sidebar navigation (update when adding new guides)
 ```
 
-## Active Branch
+## Branching
 
-`docs/april-2026-updates` — long-running feature branch for all 2026 updates. **Always work on this branch**, not `main` directly.
-
-PR: `github.com/imcbeth/k8s-docs-n37/pull/78`
+Branch from `main` and open a PR. `main` is protected by a ruleset requiring one approving
+review, so the repo owner merges. Do not keep a long-lived "active branch": the old
+`docs/april-2026-updates` entry here outlived its merged PRs by months.
 
 ## Key Rules
 
@@ -37,7 +37,7 @@ Every commit runs a **Docusaurus production build**. The commit will be rejected
    ---
    ```
 
-2. Add the doc ID to `sidebars.ts` under the Applications section — without this the page won't appear in the nav.
+2. Add the doc ID to `sidebars.ts` under the matching Applications sub-category (GitOps & Automation, Observability, Networking & Mesh, Platform, Data Streaming, Workloads). Without this the page won't appear in the nav.
 
 ### Conflict Resolution
 
