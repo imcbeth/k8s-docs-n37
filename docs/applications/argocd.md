@@ -23,7 +23,7 @@ ArgoCD is a declarative, GitOps continuous delivery tool for Kubernetes that aut
 - **2026-12-19:** Application Controller **2 replicas → 1** (homelab #1345): controller-0 ran all 38 apps, controller-1 none. Its memory request went 1Gi → 1536Mi the same day (#1344).
 - **2026-12-16:** chart 10.20.12 / v3.6.6. The rollout refreshed every app at once and OOM-killed the repo-server at its 512Mi limit; the stale `.git/HEAD.lock` it left in the cache emptyDir kept 29 apps at sync `Unknown` until removed. Repo-server limit raised to **1Gi** (homelab #1320). See [Troubleshooting](#many-apps-at-sync-unknown-stale-headlock).
 - **2026-07-16:** chart 9.7.1 → 10.x (opted out of the chart's default NetworkPolicies).
-- **2026-04-25:** Application Controller memory 1536Mi → 2Gi after an OOM kill at 31 apps (PR #590). Gatekeeper's 2Gi ceiling makes this the maximum.
+- **2026-04-25:** Application Controller memory 1536Mi → 2Gi after an OOM kill at 31 apps (PR #590). (This was thought to be Gatekeeper's maximum. It is not: `argocd` is excluded from `container-limits`, see below.)
 - **2026-02-05:** Server-Side Apply enabled (PR #376).
 :::
 
@@ -713,7 +713,7 @@ To modify ArgoCD settings:
 **Application Controller (1 replica):**
 
 - CPU: 100m request / 500m limit
-- Memory: 1536Mi request / **2Gi limit** (Gatekeeper maximum)
+- Memory: 1536Mi request / **2Gi limit**
 - History: OOMKilled at 1Gi (25 apps), again at 1536Mi (31 apps, v3.3.8). Limit bumped to 2Gi 2026-04-25. Request 1Gi → 1536Mi on 2026-12-19 (homelab #1344; VPA target 1850Mi, 30-day peak 1624Mi).
 
 **Repo Server:**
@@ -736,8 +736,8 @@ To modify ArgoCD settings:
 
 **Total:** ~2.1Gi memory requests across all ArgoCD components (1.5Gi of it the single controller), as of 2026-12-19.
 
-:::warning Application Controller Memory
-The 2Gi limit is the hard ceiling enforced by OPA Gatekeeper's `container-limits` constraint. If the controller OOMKills again at 2Gi, the constraint itself would need to be relaxed — not a straightforward change.
+:::info Application Controller Memory
+The 2Gi limit is **not** a Gatekeeper ceiling: the `argocd` namespace is in `container-limits`' `excludedNamespaces` (verified 2026-12-19). Earlier versions of this page and of the values file said otherwise. If the controller OOMKills at 2Gi, raise its limit in `manifests/base/argocd/argocd-config.yaml`; no policy change is needed.
 :::
 
 ## Related Documentation

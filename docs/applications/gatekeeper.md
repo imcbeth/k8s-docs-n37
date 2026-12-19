@@ -173,10 +173,28 @@ containers:
 
 **Purpose:** Enforces maximum resource limits per container.
 
-**Limits:** 2 CPU cores, 2Gi RAM per container
+**Limits:** 2 CPU cores, 2Gi RAM per container, with one exception (below)
+
+**Not covered:** `container-limits` excludes `kube-system`, `argocd`, `gatekeeper-system`,
+`calico-system`, `tigera-operator`, `istio-system`, `cert-manager` and `chaos-mesh`. Their
+limits are choices, not caps. The ArgoCD application controller's 2Gi, for example, could be
+raised. (`require-resource-limits` still requires every container there to *have* limits.)
+
+**Prometheus exception (2026-12-19, homelab #1346):** two constraints from the same template
+split the `default` namespace by label:
+
+| Constraint | Selects | Memory cap |
+|---|---|---|
+| `container-limits` | every pod **without** `operator.prometheus.io/name: kube-prometheus-stack-prometheus` (`labelSelector` `NotIn`, which also matches pods lacking the label) | 2Gi |
+| `container-limits-prometheus` | only pods **with** that label, in `default` | 3Gi |
+
+Verified with server-side dry runs: a Prometheus-labelled pod at 3Gi is admitted, the same
+at 4Gi is denied by `container-limits-prometheus`, and an unlabelled pod at 3Gi is denied by
+`container-limits`. When a workload needs more than 2Gi, copy this pattern rather than
+excluding its namespace.
 
 :::warning Memory Limit Ceiling
-The 2Gi maximum memory limit is enforced by admission webhook. Any container requesting more than 2Gi memory will be rejected. When sizing containers (e.g., Redis with modules), always verify limits stay at or below 2Gi. Use application-level controls (maxmemory, TTL, eviction policies) to keep data within bounds.
+The 2Gi maximum memory limit is enforced by admission webhook. Any container requesting more than 2Gi memory will be rejected, apart from the Prometheus exception above. **Raise a constraint before the workload:** a limit that lands first gets the new pod rejected, which for a single-replica StatefulSet means an outage until the policy syncs. When sizing containers (e.g., Redis with modules), always verify limits stay at or below 2Gi. Use application-level controls (maxmemory, TTL, eviction policies) to keep data within bounds.
 :::
 
 **Why:** Prevents any single container from monopolizing a Raspberry Pi 5 node (4 cores, 16GB RAM).

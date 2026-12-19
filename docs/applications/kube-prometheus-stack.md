@@ -140,11 +140,16 @@ Additional scrape configs can be added via `additionalScrapeConfigs` in the valu
 resources:
   requests:
     cpu: 100m
-    memory: 1536Mi
+    memory: 2Gi
   limits:
     cpu: 1000m
-    memory: 2Gi   # Gatekeeper's container-limits maximum
+    memory: 3Gi   # allowed by the Prometheus-only Gatekeeper constraint
 ```
+
+Raised from 1536Mi/2Gi on 2026-12-19 (homelab #1347): the working set had peaked at 2040Mi of
+the 2Gi limit over 30 days. 3Gi is above the general 2Gi container cap, so the policy was
+changed first (#1346, `container-limits-prometheus`; see [Gatekeeper](./gatekeeper.md#k8scontainerlimits))
+and the limit second, so the restarted pod could not be rejected.
 
 ### Grafana
 
