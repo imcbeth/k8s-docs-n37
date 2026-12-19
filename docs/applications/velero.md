@@ -11,9 +11,9 @@ Velero provides backup and disaster recovery capabilities for the Raspberry Pi 5
 
 - **Namespace:** `velero`
 - **Helm Chart:** `vmware-tanzu/velero`
-- **Chart Version:** `12.2.5` (as of 2026-11-29, verified against the cluster; running image `velero/velero:v1.18.4`)
-- **App Version:** `v1.18.4`
-- **Velero 1.19 on hold** (2026-11-29, Renovate PR #1279 not merged): the 1.19 upgrade applies new CRDs first, chart 12.2.5 still ships 1.18's and we run `upgradeCRDs: false`; 1.19 also pairs with velero-plugin-for-aws v1.15, while we are pinned to v1.13.2 because v1.14+ sends `x-amz-tagging`, which Backblaze B2 rejects. Waits for a chart release with 1.19 and a plugin tested against B2.
+- **Chart Version:** `12.2.6` (as of 2026-12-19, verified against the cluster; running image `velero/velero:v1.18.5`)
+- **App Version:** `v1.18.5`
+- **Velero 1.19 on hold** (since 2026-11-29; Renovate is capped below it): the 1.19 upgrade applies new CRDs first, chart 12.2.6 still ships 1.18's and we run `upgradeCRDs: false`; 1.19 also pairs with velero-plugin-for-aws v1.15, while we are pinned to v1.13.2 because v1.14+ sends `x-amz-tagging`, which Backblaze B2 rejects. Waits for a chart release with 1.19 and a plugin tested against B2.
 - **Deployment:** Managed by ArgoCD
 - **Backup Storage:** Backblaze B2 (production)
 - **Backup Strategy:** Daily PVC backups + Weekly cluster resource backups
@@ -23,7 +23,7 @@ Velero provides backup and disaster recovery capabilities for the Raspberry Pi 5
 ```
 ┌─────────────────────────────────────────────────────────┐
 │ Velero Server (1 pod)                                   │
-│ - 100m CPU / 256Mi RAM                                  │
+│ - 100m/200m CPU, 128Mi/256Mi RAM (request/limit)        │
 │ - Manages backup/restore operations                     │
 │ - CSI snapshot coordination                            │
 └─────────────────────────────────────────────────────────┘
@@ -32,7 +32,7 @@ Velero provides backup and disaster recovery capabilities for the Raspberry Pi 5
         ↓                                    ↓
 ┌──────────────────────────────────┐  ┌──────────────────────┐
 │ CSI Snapshots (Primary Method)  │  │ S3 Storage           │
-│ - snapshot-controller v8.2.1    │  │ - Backblaze B2 (prod)│
+│ - snapshot-controller v8.6.0    │  │ - Backblaze B2 (prod)│
 │ - Synology CSI driver            │  │ - 11 nines durability│
 │ - Storage-native snapshots       │  │ - Backup metadata    │
 │ - Fast backup/restore            │  │ - Offsite DR         │
@@ -49,7 +49,7 @@ Velero provides backup and disaster recovery capabilities for the Raspberry Pi 5
 **Components:**
 
 - **Velero Server**: Manages backup/restore operations, schedules, creates VolumeSnapshot resources
-- **snapshot-controller v8.2.1**: Kubernetes controller that processes VolumeSnapshot requests
+- **snapshot-controller v8.6.0** (CRDs from external-snapshotter v8.7.1): Kubernetes controller that processes VolumeSnapshot requests
 - **Synology CSI Driver**: Creates storage-native snapshots on Synology NAS
 - **S3 Storage**: Object storage for backup metadata (LocalStack for testing, Backblaze B2 for production)
 
@@ -831,10 +831,12 @@ velero backup logs <backup-name>
 # Common issues:
 # 1. S3 connectivity - check s3Url and credentials
 # 2. CSI snapshot issues - check VolumeSnapshot CRDs
-# 3. Kopia timeout - check node-agent logs
+# 3. Data mover / file-system backup: not used here (CSI snapshots only, no node-agent)
 ```
 
-### Node-Agent Permission Issues
+### Node-Agent Permission Issues (only if file-system backup is enabled)
+
+This cluster does not run the node-agent DaemonSet (CSI snapshots only). The commands below apply only if `deployNodeAgent` is turned on for Kopia file-system backups.
 
 ```bash
 # Check node-agent pods
@@ -852,9 +854,9 @@ kubectl -n velero logs daemonset/node-agent -c node-agent --tail=100
 
 ## Security Considerations
 
-### Node-Agent Capabilities
+### Node-Agent Capabilities (if enabled)
 
-The Velero node-agent runs with **minimal Linux capabilities** instead of privileged mode:
+The node-agent is not deployed in this cluster. If it is ever enabled for Kopia file-system backups, run it with **minimal Linux capabilities** instead of privileged mode:
 
 ```yaml
 containerSecurityContext:
@@ -1323,3 +1325,7 @@ kubectl get volumesnapshot -n default test-snapshot
 - [Velero CSI Snapshot Support](https://velero.io/docs/main/csi/)
 - [Velero File System Backup (Kopia)](https://velero.io/docs/v1.15/file-system-backup/)
 - [Backblaze B2 with Velero](https://www.backblaze.com/blog/kubernetes-backups-with-backblaze-b2-and-velero/)
+
+---
+
+**Last Updated:** 2026-12-19

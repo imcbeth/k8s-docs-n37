@@ -27,7 +27,7 @@ cert-manager is a Kubernetes controller that automates the management and issuan
 - **Namespace:** cert-manager
 - **Project:** infrastructure
 - **Sync Wave:** -10
-- **Helm Chart:** jetstack/cert-manager v1.21.3 (as of 2026-10-24, via Renovate PR #1060)
+- **Helm Chart:** jetstack/cert-manager v1.22.0 (as of 2026-12-19, via Renovate PR #1334)
 - **Auto-Sync:** Enabled (prune, selfHeal)
 
 ### Resources
@@ -186,7 +186,7 @@ The cluster has no Ingress objects since 2026-11-15, so nothing uses the `cert-m
 | status-k8s-n37-ca-gw | status.k8s.n37.ca |
 | workflows-k8s-n37-ca-gw | workflows.k8s.n37.ca |
 
-Each secret is `<name>-tls`. Also present: `flink-operator/flink-operator-serving-cert` (webhook) and `lifeonabike/lifeonabike-ca-tls`, which only the removed ingress-nginx Ingress used.
+Each secret is `<name>-tls`. Also present: `flink-operator/flink-operator-serving-cert` (the Flink operator's webhook, self-signed issuer). The old `lifeonabike/lifeonabike-ca-tls`, used only by the removed ingress-nginx Ingress, has since been deleted. 11 Certificates, all Ready (2026-12-19).
 
 ```bash
 kubectl get certificate -A
@@ -561,15 +561,30 @@ kubectl get secret <cert-secret> -n <namespace> -o jsonpath='{.data.tls\.crt}' |
 
 ---
 
+## Upgrade Notes: v1.22 (2026-12-19)
+
+cert-manager 1.22 changes four defaults or checks. Each was checked against this cluster before the upgrade, and none applies:
+
+| Change in 1.22 | Here |
+|---|---|
+| ECDSA keys default to P-384 (was P-256) | every Certificate is RSA |
+| Certificates with duplicate SANs are rejected | none have duplicates |
+| `literalSubject` is validated more strictly | not used |
+| A change to `nameConstraints` triggers a reissue | not used |
+
+11/11 Certificates were Ready after the upgrade, with no reissues.
+
+---
+
 ## Related Documentation
 
 - [LAN Gateway](./lan-gateway.md) - Gateway listeners using these certificates
 - [ArgoCD](./argocd.md) - GitOps deployment of cert-manager
-- [external-dns](./external-dns.md) - Complementary DNS automation (planned)
+- [external-dns](./external-dns.md) - Complementary DNS automation
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19
 **Status:** Production, Healthy
 **Managed By:** ArgoCD (`manifests/applications/cert-manager.yaml`)
 **Secrets:** SealedSecret (`manifests/base/cert-manager/cloudflare-sealed.yaml`)
