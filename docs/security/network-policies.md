@@ -73,8 +73,8 @@ NetworkPolicies provide namespace isolation and traffic control for the Raspberr
 
 ## Protected Namespaces
 
-**30 namespaces carry NetworkPolicies — 36 policies in total** (verified
-2026-11-15). Ports listed are the application-specific ones; DNS (53), HTTPS
+**28 of 34 namespaces carry Kubernetes NetworkPolicies — 35 policies in total** (verified
+2026-12-19). `calico-system` is listed below but has none of its own: since Calico 3.33 it is covered by the operator's Calico policy tier ([see below](#the-operators-calico-system-tier-calico-333)). Ports listed are the application-specific ones; DNS (53), HTTPS
 (443), the API server (6443) and the Istio ports (15008/15012/15017) are
 covered by the [universal patterns](#universal-patterns) below and omitted here.
 
@@ -491,6 +491,7 @@ Since Calico 3.33.1 (2026-11-28), tigera-operator creates a `calico-system` **po
 | `calico-system.apiserver-access` | calico-apiserver | API traffic in; DNS and the Kubernetes API out |
 | `calico-system.kube-controller-access` | calico-kube-controllers | metrics (9094) only from `tigera-prometheus`, a Calico Enterprise namespace |
 | `calico-system.allow-prometheus-kube-controllers` | calico-kube-controllers | **ours** (homelab #1277): 9094 from the Prometheus pods in `default` |
+| `calico-system.calico-webhooks` | `k8s-app == 'calico-webhooks'` | operator-created on 2026-12-05 (APIServer component): 6443 in from the API server; nothing in this cluster carries that label yet, so it selects no pods |
 
 Without the last one Prometheus lost the kube-controllers target right after the upgrade (107/108)
 while the node itself still got a 200 from the pod. The allow has to live **in that tier**: the tier
@@ -963,3 +964,7 @@ kubectl delete networkpolicy -A --all
 - [Calico Network Policy](https://docs.tigera.io/calico/latest/network-policy/)
 - [Istio Ambient NetworkPolicy](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
 - [Network Policy Editor](https://editor.networkpolicy.io/) - Visual policy builder
+
+---
+
+**Last Updated:** 2026-12-19

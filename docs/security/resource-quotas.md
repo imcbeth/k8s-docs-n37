@@ -146,3 +146,7 @@ Three things to check:
 
 - **[Gatekeeper](../applications/gatekeeper.md)** — admission-control for per-pod limits (resource requests/limits, allowed registries, required labels). ResourceQuota caps the aggregate; Gatekeeper enforces per-pod policy. They complement each other.
 - **[Network Policies](./network-policies.md)** — namespace isolation at the network layer; ResourceQuota does it at the resource layer.
+
+---
+
+**Last Updated:** 2026-12-19

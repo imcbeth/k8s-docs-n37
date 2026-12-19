@@ -411,3 +411,7 @@ echo -n "secret-value" | base64
 | ARM64 Trivy | Use mirror.gcr.io registry |
 | iSCSI Portal doesn't exist | Released PV + stale iscsid entry; delete PV + `rm -rf /host/etc/iscsi/nodes/<iqn>` |
 | ArgoCD prune deletes PVCs | Add `Prune=false` annotation (standalone) or `ignoreDifferences: .spec.volumeClaimTemplates` (StatefulSet) |
+
+---
+
+**Last Updated:** 2026-12-19

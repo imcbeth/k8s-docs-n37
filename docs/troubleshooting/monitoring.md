@@ -229,6 +229,8 @@ kubectl get svc -n default | grep grafana
 
 **Solution:**
 
+Grafana is normally reached at `https://grafana.k8s.n37.ca` through the [LAN gateway](../applications/lan-gateway.md). If that fails but the pod is healthy, check the gateway and the `default/grafana` HTTPRoute first. Port-forward bypasses both:
+
 ```bash
 # Port-forward to Grafana
 kubectl port-forward -n default svc/kube-prometheus-stack-grafana 3000:80
@@ -364,7 +366,7 @@ kubectl get prometheusrule -A
 **Symptoms:**
 
 - Alerts firing but no notifications
-- Slack/email not received
+- Email or ntfy push not received
 
 **Diagnosis:**
 
@@ -379,25 +381,19 @@ kubectl port-forward -n default svc/kube-prometheus-stack-alertmanager 9093:9093
 
 **Solution:**
 
-1. **Configure Notification Channel:**
-   Edit `manifests/base/kube-prometheus-stack/values.yaml`:
+1. **Check the route.** Critical and warning alerts go to `email-critical` / `email-warning` (email plus an ntfy webhook); `info` and `Watchdog` go to `null` on purpose. An alert with no `severity` label matches nothing and is dropped. See [kube-prometheus-stack: Alert Routing](../applications/kube-prometheus-stack.md#notification-channels).
 
-   ```yaml
-   alertmanager:
-     config:
-       receivers:
-       - name: 'slack'
-         slack_configs:
-         - api_url: 'YOUR_SLACK_WEBHOOK'
-           channel: '#alerts'
-       route:
-         receiver: 'slack'
+2. **Look for `Notify failed` in the Alertmanager log**, which names the receiver and integration (`email` or `webhook`):
+
+   ```bash
+   kubectl logs -n default alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager --since=24h | grep "Notify failed"
    ```
 
-2. **Test Configuration:**
-   - Send test alert
-   - Check webhook/SMTP settings
-   - Verify network connectivity
+   - **Email:** SMTP authentication or TLS errors point at the `alertmanager-smtp-credentials` Secret (Gmail app password).
+   - **ntfy, HTTP 400 "message or title is too large after replacing template":** the rendered message went over ntfy.sh's 4,096-byte limit. Alertmanager does not retry a 4xx, so that push is lost (the email still goes). The template now sends summaries only; change it with `scripts/ntfy-template-reseal.py` in the homelab repo, never by hand-editing the URL.
+   - **ntfy, network errors:** the `default` namespace NetworkPolicy must allow egress to 443.
+
+3. **Send a test alert** by POSTing to the Alertmanager API (port-forward 9093, `POST /api/v2/alerts` with a `severity` label) and confirm both the email and the push arrive.
 
 ## UniFi Poller Issues
 
@@ -742,7 +738,11 @@ curl http://<node-ip>:10249/metrics
 
 ### Calico CNI Limitation with hostNetwork Pods
 
-**IMPORTANT**: This is a known architectural limitation, not a configuration issue.
+:::info Re-diagnosed 2026-11-15
+The cause recorded below turned out to be wrong. The scrapes that failed across nodes were blocked by **ufw on the destination node**: hostNetwork pods listen on the node's IP, so ufw filters them, and Calico's `natOutgoing` makes the source the sending node's IP. Adding ufw rules scoped to the node subnet `10.0.10.0/24` fixed it (see [Kubernetes Installation](../kubernetes/installation.md), the firewall warning). As of 2026-12-19 all 108 targets are up, including every control-plane component. The section is kept for its diagnostic commands.
+:::
+
+**Originally recorded as**: a known architectural limitation, not a configuration issue.
 
 **Symptoms:**
 
@@ -1020,3 +1020,7 @@ kubectl get prometheusrule -A
 - [kube-prometheus-stack Guide](../applications/kube-prometheus-stack.md)
 - [UniFi Poller Guide](../applications/unipoller.md)
 - [Storage Troubleshooting](../storage/synology-csi.md)
+
+---
+
+**Last Updated:** 2026-12-19

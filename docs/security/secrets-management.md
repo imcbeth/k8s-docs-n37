@@ -104,8 +104,9 @@ Install the `kubeseal` CLI:
 brew install kubeseal
 
 # Linux
-wget https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.24.0/kubeseal-0.24.0-linux-amd64.tar.gz
-tar -xvzf kubeseal-0.24.0-linux-amd64.tar.gz
+# Match the controller version (0.41.2 as of 2026-12-19)
+wget https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.41.2/kubeseal-0.41.2-linux-amd64.tar.gz
+tar -xvzf kubeseal-0.41.2-linux-amd64.tar.gz
 sudo install -m 755 kubeseal /usr/local/bin/kubeseal
 ```
 
@@ -522,7 +523,7 @@ kubectl get secret -n kube-system \
 
 Chart `2.20.0` → `2.22.0` on 2026-11-02 (Renovate PR #1109) moved the controller
 `0.40.0` → `0.41.2`. Verified after: **19 SealedSecrets all Synced, 10 sealing
-keys intact.**
+keys intact.** On 2026-12-19: 21 SealedSecrets in 12 namespaces, 12 sealing keys (a new key every 30 days; old keys are kept so older SealedSecrets still decrypt).
 
 :::tip A key missing from `helm show values` is not proof the chart dropped it
 Pre-flighting 2.22.0 made `securityContext`, `controller` and
@@ -936,6 +937,6 @@ These secrets are created by Helm and would conflict with SealedSecrets.
 
 ---
 
-**Last Updated:** 2026-02-12
+**Last Updated:** 2026-12-19
 **Status:** Production, All secrets migrated
 **Managed By:** ArgoCD (`manifests/applications/seal-controller.yaml`)
