@@ -20,6 +20,7 @@ ArgoCD is a declarative, GitOps continuous delivery tool for Kubernetes that aut
 
 :::info Version history
 
+- **2026-12-19:** Application Controller **2 replicas → 1** (homelab #1345): controller-0 ran all 38 apps, controller-1 none. Its memory request went 1Gi → 1536Mi the same day (#1344).
 - **2026-12-16:** chart 10.20.12 / v3.6.6. The rollout refreshed every app at once and OOM-killed the repo-server at its 512Mi limit; the stale `.git/HEAD.lock` it left in the cache emptyDir kept 29 apps at sync `Unknown` until removed. Repo-server limit raised to **1Gi** (homelab #1320). See [Troubleshooting](#many-apps-at-sync-unknown-stale-headlock).
 - **2026-07-16:** chart 9.7.1 → 10.x (opted out of the chart's default NetworkPolicies).
 - **2026-04-25:** Application Controller memory 1536Mi → 2Gi after an OOM kill at 31 apps (PR #590). Gatekeeper's 2Gi ceiling makes this the maximum.
@@ -105,7 +106,7 @@ ArgoCD manages its own deployment through a bootstrap Application manifest. This
 - Monitors git repositories
 - Compares desired state (git) vs actual state (cluster)
 - Synchronizes resources
-- Replicas: 2 (for high availability)
+- Replicas: 1 (2 until 2026-12-19; sharding is per destination cluster, so with only the in-cluster destination the second replica did no work and was not a standby)
 
 **Repo Server:**
 
@@ -236,7 +237,7 @@ configs:
       p, role:readonly, applications, list, *, allow
     policy.default: role:''
 controller:
-  replicas: 2
+  replicas: 1
 ```
 
 ## Access and Authentication
@@ -709,11 +710,11 @@ To modify ArgoCD settings:
 
 ## Resource Usage
 
-**Application Controller (2 replicas):**
+**Application Controller (1 replica):**
 
 - CPU: 100m request / 500m limit
-- Memory: 1Gi request / **2Gi limit** (Gatekeeper maximum)
-- History: OOMKilled at 1Gi (25 apps), again at 1536Mi (31 apps, v3.3.8). Bumped to 2Gi 2026-04-25.
+- Memory: 1536Mi request / **2Gi limit** (Gatekeeper maximum)
+- History: OOMKilled at 1Gi (25 apps), again at 1536Mi (31 apps, v3.3.8). Limit bumped to 2Gi 2026-04-25. Request 1Gi → 1536Mi on 2026-12-19 (homelab #1344; VPA target 1850Mi, 30-day peak 1624Mi).
 
 **Repo Server:**
 
@@ -733,7 +734,7 @@ To modify ArgoCD settings:
 
 **Dex, ApplicationSet and Notifications controllers:** 64Mi / 64Mi / 32Mi requests.
 
-**Total:** ~2.6Gi memory requests across all ArgoCD components (2Gi of it the two controller replicas), as of 2026-12-19.
+**Total:** ~2.1Gi memory requests across all ArgoCD components (1.5Gi of it the single controller), as of 2026-12-19.
 
 :::warning Application Controller Memory
 The 2Gi limit is the hard ceiling enforced by OPA Gatekeeper's `container-limits` constraint. If the controller OOMKills again at 2Gi, the constraint itself would need to be relaxed — not a straightforward change.
