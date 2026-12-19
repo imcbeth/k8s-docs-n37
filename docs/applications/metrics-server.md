@@ -10,7 +10,7 @@ Metrics Server provides container resource metrics (CPU, memory) for Kubernetes 
 ## Overview
 
 - **Namespace:** `kube-system`
-- **Chart:** `metrics-server` v3.14.0 (as of 2026-09-07, via Renovate PR #877)
+- **Chart:** `metrics-server` v3.14.0 (as of 2026-12-19, verified against the cluster; Renovate PR #877)
 - **App Version:** v0.9.0
 - **Repository:** [kubernetes-sigs/metrics-server](https://kubernetes-sigs.github.io/metrics-server/)
 - **Deployment:** Managed by ArgoCD
@@ -780,3 +780,7 @@ spec:
 - [kube-prometheus-stack](./kube-prometheus-stack.md) - Long-term metrics storage and alerting
 - [ArgoCD](./argocd.md) - GitOps deployment management
 - [Velero](./velero.md) - Backup strategy (metrics-server config backed up)
+
+---
+
+**Last Updated:** 2026-12-19

@@ -27,7 +27,8 @@ The `lifeonabike` namespace hosts the web application at `lifeonabike.ca`, a Clo
 | `web` | Deployment | Web application (image from Zot registry) |
 | `web` | Service | ClusterIP port 80 → pod port 8080 (nginx non-root) |
 | `web` | HTTPRoute | LAN path for `lifeonabike.ca` / `www` on the [LAN gateway](./lan-gateway.md) (route and certificate live in `manifests/base/istio-gateway/`) |
-| `cloudflared` | Deployment | Cloudflare Tunnel (2 replicas) |
+| `agent` | Deployment | Publishing agent: watches Strava, collects photos from the NAS inbox, opens PRs on the site repo, posts SRE alerts to Alertmanager (1 replica; state on the `lifeonabike-agent-data` PVC, photos on the `lifeonabike-inbox` NFS volume) |
+| `cloudflared` | Deployment | Cloudflare Tunnel (2 replicas, `cloudflare/cloudflared:2026.12.2`) |
 | `cloudflared-config` | ConfigMap | Tunnel routing rules |
 | `tunnel-credentials` | SealedSecret | Tunnel auth credentials |
 | `zot-puller-creds` | SealedSecret | Zot **read-only** pull credentials for the web Deployment (PR #1092 — replaced `lifeonabike-registry-creds`, which was the registry `admin` account) |
@@ -84,7 +85,7 @@ GitHub push (main) ──► build-webhook.n37.ca (Cloudflare Tunnel)
 
 #### Step 1: git-clone
 
-Uses `alpine/git:v2.54.1` to shallow-clone `imcbeth/lifeonabike.ca` using a GitHub PAT (`github-clone-token` SealedSecret). Writes the short git SHA to `/tmp/sha` for downstream tagging.
+Uses `alpine/git:v2.56.1` to shallow-clone `imcbeth/lifeonabike.ca` using a GitHub PAT (`github-clone-token` SealedSecret). Writes the short git SHA to `/tmp/sha` for downstream tagging.
 
 #### Step 2: kaniko-build
 
@@ -100,7 +101,7 @@ Uses `--insecure` because Kaniko pushes to the **in-cluster Zot ClusterIP** over
 
 #### Step 3: scan (image gate)
 
-`image-gate/scan` (trivy 0.76.2, client mode against the in-cluster trivy-server) prints HIGH and
+`image-gate/scan` (trivy 0.77.0, client mode against the in-cluster trivy-server) prints HIGH and
 CRITICAL findings and fails the workflow on any CRITICAL that has a fixed version. See
 [Argo Workflows: Image gate](./argo-workflows.md#image-gate).
 
@@ -288,4 +289,4 @@ kubectl describe pod -n lifeonabike -l app=web | grep -A5 "Events:"
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19

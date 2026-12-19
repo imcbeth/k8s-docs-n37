@@ -337,3 +337,7 @@ UniFi Poller was migrated from manual deployment to ArgoCD GitOps management:
 - [Monitoring Overview](../monitoring/overview.md)
 - [kube-prometheus-stack](./kube-prometheus-stack.md)
 - [ArgoCD](./argocd.md)
+
+---
+
+**Last Updated:** 2026-12-19

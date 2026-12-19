@@ -14,10 +14,10 @@ Apache Kafka message broker deployed on Kubernetes via the Strimzi operator, use
 |----------|-------|
 | **Namespace** | `kafka` |
 | **Operator namespace** | `strimzi-system` |
-| **Kafka version** | 4.2.2 (KRaft mode, no ZooKeeper); image `quay.io/strimzi/kafka:1.3.1-kafka-4.2.2` (since 2026-11-21, homelab PR #1256) |
+| **Kafka version** | 4.3.2 (KRaft mode, no ZooKeeper; metadata version `4.3-IV0`); image `quay.io/strimzi/kafka:1.4.0-kafka-4.3.2` (since 2026-12-19, homelab PRs #1333 and #1335) |
 | **Storage** | `ephemeral` (KafkaNodePool `combined`): topics are emptied whenever the broker pod restarts, including on every version roll |
-| **Strimzi chart** | 1.3.1 (latest, 2026-11-04; operator image `quay.io/strimzi/operator:1.3.1`) |
-| **Java** | Red Hat OpenJDK 21.0.13.1 (2026-11-17, includes the Java4Shell fix) in the 4.2.2 broker; 21.0.13 in the operator and entity operator |
+| **Strimzi chart** | 1.4.0 (2026-12-19; operator image `quay.io/strimzi/operator:1.4.0`) |
+| **Java** | Red Hat OpenJDK **25.0.5.1** (2026-11-17) in the 4.3.2 broker image (the 4.2.2 broker ran 21.0.13.1); 25.0.5.1 in the operator and entity operator too |
 | **ArgoCD App** | `kafka` (project: `infrastructure`) |
 | **Istio Mesh** | Enabled (Ambient mode) |
 
@@ -49,7 +49,7 @@ metadata:
   namespace: kafka
 spec:
   kafka:
-    version: 4.2.2
+    version: 4.3.2
     replicas: 1
     listeners:
       - name: plain
@@ -172,6 +172,8 @@ The topic-operator watches for `KafkaTopic` CRDs with label `strimzi.io/cluster:
 - **Renovate does not track `spec.kafka.version`.** It bumps the Strimzi chart but not the Kafka version in the `Kafka` CR, so Kafka patch releases have to be checked by hand: the supported versions are in the operator's `STRIMZI_KAFKA_IMAGES` env (`kubectl get deploy strimzi-cluster-operator -n strimzi-system -o yaml`). Strimzi 1.3.1 supports 4.2.0–4.2.2 and 4.3.0–4.3.2; the cluster was on 4.2.1 until 2026-11-21, when 4.2.2 also brought a newer Java (21.0.13.1) in the broker image.
 - **Strimzi minor bumps drop Kafka versions.** Discovered 2026-07-16: strimzi-kafka-operator chart 1.0.x → 1.1.0 removed Kafka 4.1.x from the supported set. Our `Kafka` CR was pinned at `spec.kafka.version: 4.1.2` → operator refused to reconcile → app went Degraded within minutes of the chart upgrade. Fix: bump the Kafka CR alongside the operator (`spec.kafka.version: 4.2.1` picked; supported in 1.1.0 are 4.2.0/4.2.1/4.3.0). Before ANY strimzi chart-minor bump: check the operator's release notes for `Supported Kafka versions` and bump the CR alongside if needed. Single-broker KRaft cluster upgrades roll cleanly — just a pod restart.
 
+  **2026-12-19, again:** Strimzi 1.4.0 dropped Kafka 4.2.x while the broker ran 4.2.2. The fix was to move Kafka first: 4.2.2 → 4.3.2 on Strimzi 1.3.1 (which supports both), then the chart to 1.4.0, which rolled the broker once more onto `1.4.0-kafka-4.3.2`. Moving the metadata version from `4.2-IV1` to `4.3-IV0` is one-way: Kafka cannot be downgraded to 4.2 afterwards. With ephemeral storage each roll empties the topics; `flink-events` is recreated by its `KafkaTopic` and the Flink jobs resume.
+
   **Read the full support matrix, not a snippet.** On 2026-09-07 the 1.1.0 → 1.2.0 bump was nearly rejected on this gotcha, based on an `STRIMZI_KAFKA_IMAGES` env dump that showed only its first line (`4.2.0=...`). The complete list showed 1.1.0 supports 4.2.0/4.2.1/4.3.0 and **1.2.0 supports those plus 4.3.1** — it adds a version and drops nothing. Extract the whole list before concluding:
 
   ```bash
@@ -199,4 +201,4 @@ The topic-operator watches for `KafkaTopic` CRDs with label `strimzi.io/cluster:
 
 ---
 
-**Last Updated:** 2026-05-31
+**Last Updated:** 2026-12-19

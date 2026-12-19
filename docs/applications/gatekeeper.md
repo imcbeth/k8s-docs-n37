@@ -86,7 +86,7 @@ ConstraintTemplates create custom CRDs that Constraints depend on. Splitting int
 
 **Configuration:** `manifests/base/gatekeeper/values.yaml`
 
-**Version:** Helm chart 3.23.1 (Gatekeeper v3.23.1, as of 2026-09-06 via Renovate PR #867)
+**Version:** Helm chart 3.24.0 (Gatekeeper v3.24.0, as of 2026-12-19 via Renovate PR #1315). 3.24 renders two audit-export flags (inert without `enableViolationExport`) and adds `serviceaccounts/token`, `pods/resize` and CSR approval to its webhooks, which run with `failurePolicy: Ignore`. The controller-manager's two replicas have a required pod anti-affinity, so they never share a node
 
 **Sync Wave:** -6 (after monitoring stack, before Velero/Falco)
 
@@ -407,3 +407,7 @@ Gatekeeper namespace has a NetworkPolicy restricting traffic:
 - [Trivy Operator](./trivy-operator.md) - Container vulnerability scanning
 - [Falco](./falco.md) - Runtime security monitoring
 - [Network Policies](../security/network-policies.md) - Gatekeeper namespace isolation
+
+---
+
+**Last Updated:** 2026-12-19

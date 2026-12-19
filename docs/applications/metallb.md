@@ -430,6 +430,6 @@ kubectl get ipaddresspool first-pool -n metallb-system -o jsonpath='{.status}' |
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19
 **Status:** Production, Healthy
 **Managed By:** ArgoCD (`manifests/applications/metal-lb.yaml`)
