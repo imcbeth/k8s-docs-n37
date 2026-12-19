@@ -182,3 +182,7 @@ iqn.2004-10.com.ubuntu:01:65feca77e5f9
 
 - [ArgoCD PVC Protection](../troubleshooting/argocd-pvc-protection.md) — preventing PVC deletion during upgrades
 - [Synology CSI](synology-csi.md) — CSI driver configuration and StorageClass reference
+
+---
+
+**Last Updated:** 2026-12-19

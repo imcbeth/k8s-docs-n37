@@ -806,3 +806,7 @@ See [Secrets Management](../security/secrets-management.md) for details on manag
 - [Synology CSI Driver GitHub](https://github.com/SynologyOpenSource/synology-csi)
 - [Kubernetes CSI Documentation](https://kubernetes-csi.github.io/)
 - [Synology DSM Documentation](https://www.synology.com/en-us/support/documentation)
+
+---
+
+**Last Updated:** 2026-12-19
