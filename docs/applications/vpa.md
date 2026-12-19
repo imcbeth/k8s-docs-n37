@@ -88,7 +88,7 @@ That works because the `Prometheus` CRD has a scale subresource (`.spec.shards`,
 already allows `get` on `*/scale`. A recommendation appeared within minutes.
 
 **The same rule applies to any operator-managed workload:** point VPA at the topmost owner
-(Strimzi's `Kafka`, a `FlinkDeployment`), and only if that CRD exposes a scale subresource.
+that exposes a scale subresource. Checked 2026-12-19: Strimzi's `KafkaNodePool` has one (`Kafka` does not), and `FlinkDeployment` has one, but its selector covers the TaskManagers only.
 
 ## Why not `Auto`?
 
