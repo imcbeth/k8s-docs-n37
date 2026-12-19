@@ -102,7 +102,7 @@ The k8s-sidecar container (loki-sc-rules) watches ConfigMaps across many namespa
 **Purpose:** log collection agent on every node, plus the OTLP trace receiver.
 
 - **Pods:** 5/5 (one per node, control-plane included via toleration)
-- **Image:** `grafana/alloy:v1.21.2`
+- **Image:** `grafana/alloy:v1.23.0`
 - **Config:** `/etc/alloy/config.alloy`, served by a `config-reloader` sidecar that POSTs
   `http://localhost:12345/-/reload` when the ConfigMap changes
 - **Ports:** `12345` (http-metrics / UI), `4317` (otlp-grpc), `4318` (otlp-http)
