@@ -5,7 +5,7 @@ description: "Current cluster component versions, upgrade history, and post-inst
 
 # Cluster Configuration
 
-## Current version state (as of 2026-12-05)
+## Current version state (as of 2026-12-19)
 
 | Component | Version | Notes |
 |---|---|---|
@@ -15,9 +15,9 @@ description: "Current cluster component versions, upgrade history, and post-inst
 | kube-proxy | v1.37.3 | DaemonSet |
 | CoreDNS | v1.14.6 | Bumped by kubeadm during the 1.37 upgrade (was v1.14.2) |
 | etcd | 3.7.0-0 | Bumped by kubeadm during the 1.37 upgrade (was 3.6.8-0) |
-| containerd | 2.2.1 | Unchanged through k8s minor bumps |
+| containerd | 2.2.1 | Unchanged through k8s minor bumps; runc 1.4.0 |
 | CNI: Calico (via Tigera Operator) | v3.33.1 | Operator v1.44.1; upgraded 2026-11-28 as a 1.37 prerequisite |
-| Ambient mesh: Istio | 1.31.4 | Upgraded 2026-11-28; 1.31 supports k8s 1.32–1.37 |
+| Ambient mesh: Istio | 1.31.6 | 1.31.4 on 2026-11-28, 1.31.6 on 2026-12-19; 1.31 supports k8s 1.32–1.37 |
 | OS (all nodes) | Ubuntu 24.04.5 LTS | ARM64 |
 | Kernel (all nodes) | 6.8.0-1068-raspi | Applied 2026-11-22; reboot-required clear on all 5 |
 
@@ -80,11 +80,15 @@ Each worker drain detaches all its RWO iSCSI PVCs. iSCSI reattach on the target 
 
 ### Gatekeeper PDB drain wait
 
-Gatekeeper controller-manager has 2 replicas with `PodDisruptionBudget: minAvailable: 1`. If both replicas end up on the same node (e.g. after selfHeal / rescheduling), a drain of that node will block on eviction until the PDB timeout (5 min by default in `kubectl drain`). Proceed with `--force --grace-period=60 --timeout=5m` — the pods will still terminate, just after the wait. Consider adding pod anti-affinity to the gatekeeper Deployment to prevent replicas from co-locating.
+Gatekeeper controller-manager has 2 replicas with `PodDisruptionBudget: minAvailable: 1`. The chart now sets a **required** pod anti-affinity on `kubernetes.io/hostname`, so the two replicas cannot share a node and a single drain always has one replica to spare (as of 2026-12-19 they run on node02 and node04). If a drain still waits on the PDB, the replacement pod is not Ready yet; give it time rather than forcing the eviction.
 
 ### Kernel updates surface during kubelet install
 
-`apt-get install kubelet` prints "Newer kernel available (X vs Y). Restarting the system to load the new kernel will not be handled automatically." This is a `needrestart` heuristic — the kernel update is NOT applied by the k8s upgrade; it's a separate coordinated reboot task. As of 2026-07-30, `6.8.0-1060-raspi` is pending on all nodes (running `6.8.0-1057-raspi`).
+`apt-get install kubelet` prints "Newer kernel available (X vs Y). Restarting the system to load the new kernel will not be handled automatically." This is a `needrestart` heuristic — the kernel update is NOT applied by the k8s upgrade; it's a separate coordinated reboot task (homelab `runbooks/weekend-ubuntu-kernel-reboot.md`). As of 2026-12-19 all five nodes run `6.8.0-1068-raspi`.
+
+### Re-copy the admin kubeconfig after each upgrade
+
+`kubeadm upgrade apply` renews the control plane's certificates, including `/etc/kubernetes/admin.conf`, but not copies of it elsewhere. A workstation kubeconfig copied a year earlier keeps the old client certificate and expires on its own date, raising `KubeClientCertificateExpiration`. That happened on 2026-12-19, three days before the copy expired. After each upgrade, copy `admin.conf` from the control plane again and keep it mode 600.
 
 ## Static-pod manifest locations
 
@@ -115,3 +119,7 @@ These are the source of truth for the next `kubeadm upgrade apply`. Certificate 
 - [Cluster Maintenance](./cluster-maintenance.md) — shutdown/startup + NAS iSCSI safety
 - [Hardware](../getting-started/hardware.md) — per-node breakdown
 - [PVC RO Mount Auto-Remediation](../storage/pvc-ro-automation.md) — biggest upgrade-time risk
+
+---
+
+**Last Updated:** 2026-12-19
