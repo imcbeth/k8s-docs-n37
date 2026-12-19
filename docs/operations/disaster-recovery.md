@@ -499,3 +499,7 @@ kubectl get cronworkflow -n argo-workflows dr-validation -o jsonpath='{.status}{
 - **[Velero](../applications/velero.md)** — backup schedules, retention, restore command reference
 - **[Sealed Secrets](../security/secrets-management.md)** — restoring secrets after a cluster rebuild
 - **[Synology CSI](../storage/synology-csi.md)** — iSCSI configuration, troubleshooting stale sessions
+
+---
+
+**Last Updated:** 2026-12-19

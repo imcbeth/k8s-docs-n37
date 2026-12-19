@@ -41,6 +41,10 @@ Configured in [`.pre-commit-config.yaml`](https://github.com/imcbeth/homelab/blo
 | `detect-private-key` | Prevents accidental key commits |
 | `yamllint` | Style checks (line length 250, indent 2, sequence consistency) |
 | `kubeconform` | Validates K8s manifests against schemas (`scripts/validate-manifests.sh`) |
+| `prometheusrule-label` | Fails a PrometheusRule without the `release: kube-prometheus-stack` label, which Prometheus would never load (`scripts/validate-prometheusrules.sh`) |
+| `markdown-heading-guard` | Flags markdown lines starting with `#<n>`, which render as headings (`scripts/validate-markdown-headings.py`) |
+| `configmap-embedded` | Parses YAML/JSON embedded in ConfigMap `data:` keys (`scripts/validate-configmap-embedded.py`) |
+| `*-self-test` (5) | Run the built-in tests of `cluster-restarts.py`, `calico-ipam-check.py`, `ntfy-template-reseal.py`, `networkpolicy-port-audit.py` and the heading guard, whenever those scripts change |
 | `kustomize-build` | Builds every `kustomization.yaml` and validates rendered output (`scripts/validate-kustomizations.sh`) |
 | `gitleaks` | Scans for committed secrets |
 | `markdownlint` | Markdown style (`--fix` enabled for trivial fixes) |
@@ -186,7 +190,7 @@ Triggers on:
 What it does:
 
 1. Checkout
-2. `actions/setup-python@v5` with Python 3.12
+2. `actions/setup-python@v7` with Python 3.15
 3. Install `kubeconform` v0.6.7 (binary download)
 4. Install `kustomize` v5.4.3 (binary download)
 5. `pre-commit/action@v3.0.1` runs the full hook chain with `VALIDATE_REMOTE=1` so remote-ref kustomizations are validated too
@@ -253,3 +257,7 @@ For repo-local hooks (custom scripts under `scripts/`), use the `local` repo:
 ```
 
 After editing the config, run `pre-commit autoupdate` to pull the latest pinned versions, then re-run `pre-commit run --all-files` to make sure nothing breaks.
+
+---
+
+**Last Updated:** 2026-12-19

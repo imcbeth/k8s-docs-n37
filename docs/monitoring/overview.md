@@ -50,7 +50,7 @@ The monitoring stack is built around the **kube-prometheus-stack**, which provid
 
 **Purpose:** Central metrics collection and storage
 
-- **Version:** v3.9.1
+- **Version:** v3.17.0 (30-day retention)
 - **Storage:** 50Gi PVC on Synology NAS
 - **Deployment:** ArgoCD-managed (sync-wave: -15)
 - **Namespace:** `default`
@@ -68,7 +68,7 @@ The monitoring stack is built around the **kube-prometheus-stack**, which provid
 
 **Purpose:** Metrics visualization and dashboarding
 
-- **Pre-loaded Dashboards:** 49 dashboards (10 custom, 13 community, 26 from prometheus-stack)
+- **Pre-loaded Dashboards:** 53 dashboard ConfigMaps provisioned from git (2026-12-19), custom, community and the chart's own
 - **Custom Dashboards:** Support for user-created visualizations
 - **Datasources:** Pre-configured Prometheus connection
 - **Authentication:** Secure admin access
@@ -83,8 +83,9 @@ kubectl port-forward -n default svc/kube-prometheus-stack-grafana 3000:80
 
 **Purpose:** Alert aggregation and routing
 
+- **Version:** v0.35.1 (pinned)
 - **Integration:** Prometheus alert rules
-- **Routing:** Configurable notification channels
+- **Routing:** critical and warning alerts go to email (Gmail SMTP) and to the ntfy phone app; info is dropped on purpose. See [kube-prometheus-stack](../applications/kube-prometheus-stack.md#ntfy-push-notifications)
 - **Deduplication:** Intelligent alert grouping
 - **Silencing:** Temporary alert suppression
 
@@ -121,7 +122,7 @@ kubectl port-forward -n default svc/kube-prometheus-stack-grafana 3000:80
 
 **Purpose:** Network infrastructure monitoring
 
-- **Version:** v2.33.0
+- **Version:** v2.38.0
 - **Deployment:** ArgoCD-managed (sync-wave: -20)
 - **Namespace:** `unipoller`
 - **Controller:** 10.0.1.1
@@ -141,7 +142,7 @@ kubectl port-forward -n default svc/kube-prometheus-stack-grafana 3000:80
 
 **Purpose:** Synology NAS monitoring
 
-- **Version:** v0.26.0
+- **Version:** v0.31.0
 - **Deployment:** ArgoCD-managed (part of kube-prometheus-stack)
 - **Namespace:** `default`
 - **Target:** Synology DS925+ at 10.0.1.204
@@ -275,20 +276,33 @@ This has bitten the cluster three times and cost a 16-day undetected backup outa
 
 ### Custom PrometheusRule Alerts
 
-In addition to the 100+ default alerts from kube-prometheus-stack, the following custom PrometheusRules are deployed:
+As of 2026-12-19, Prometheus loads **287 alert rules** from 54 PrometheusRules: 141 from the kube-prometheus-stack defaults and **146 custom** in the 21 PrometheusRules below.
 
-| PrometheusRule | Alerts | Scope |
+| PrometheusRule (namespace) | Alerts | Scope |
 |----------------|--------|-------|
-| `argo-workflows-alerts` | 8 | Workflow failures, stuck, queue backlog, controller errors |
-| `blackbox-exporter-alerts` | 12 | Endpoint availability, SSL expiry, latency |
-| `storage-alerts` | 7 | Disk space prediction, PVC capacity, NAS health |
-| `velero-alerts` | 7 | Backup failures, schedule misses, restore errors |
-| `istio-alerts` | 9 | Control plane health, XDS convergence, DNS failures |
-| `apm-alerts` | 8 | OOMKill, CrashLoop, node CPU/memory/disk, API server |
-| `lan-gateway-alerts` | 7 | Gateway down, config rejected, 5xx/4xx rates, p95 latency (overall and per backend) |
-| `trivy-operator-alerts` | 12 | Critical CVEs, RBAC issues, compliance failures, exposed secrets |
+| `storage-alerts` (default) | 18 | Node filesystem space and inodes, PV capacity and prediction, Synology disks, RAID, temperatures, power |
+| `blackbox-exporter-alerts` (default) | 12 | Endpoint availability, SSL expiry, latency |
+| `istio-ambient-alerts` (default) | 11 | Control plane health, xDS convergence, ztunnel, mesh connections refused |
+| `velero-alerts` (default) | 11 | Backup failures, schedule misses, restore validation |
+| `pi-cluster-alerts` (default) | 10 | Pi CPU/PCIe/NVMe temperature, undervoltage, PoE draw, cordoned nodes, OOM kills, CPU throttling |
+| `argo-workflows-alerts` (argo-workflows) | 8 | Workflow failures, stuck workflows, controller errors |
+| `apm-overview-alerts` (default) | 8 | OOMKill, CrashLoop, node CPU/memory/disk, API server |
+| `network-alerts` (default) | 8 | Node NIC errors, drops and saturation, interface down, conntrack table |
+| `falco-security-alerts` (falco) | 8 | Critical/error events, reverse shells, cryptomining, event and drop rates, Falco down |
+| `lan-gateway-alerts` (default) | 7 | Gateway down, config rejected, 5xx/4xx rates, p95 latency |
+| `trivy-operator-alerts` (trivy-system) | 7 | CVE increase, per-image outliers, RBAC, compliance, exposed secrets |
+| `metallb` (metallb-system) | 6 | Stale or unloaded config, address-pool usage and exhaustion |
+| `cloudflared-alerts` (default) | 5 | Tunnel down or degraded, replicas, metrics missing |
+| `loki-loki-alerts` (loki) | 5 | Request errors, panics and latency, compactors, canary latency |
+| `pvc-mount-monitor-alerts` (synology-csi) | 5 | Read-only or unwritable PVCs, writability prober, monitor down |
+| `log-pipeline-alerts` (default) | 4 | Alloy → Loki write failures and pipeline down, ingester errors |
+| `uptime-kuma` (uptime-kuma) | 4 | Monitor down, monitor drift from git, cert expiry |
+| `argo-events-nats-alerts` (default) | 3 | EventBus stream regressions, stalled consumers, missing metrics |
+| `argocd-app-health-alerts` (default) | 3 | Applications not Synced or Healthy |
+| `slo-alerts` (default) | 3 | Fast and slow burn rate, error budget exhausted |
+| `loki-loki-rules` (loki) | 0 | Recording rules only |
 
-**Total Custom Alerts:** ~70 across 8 PrometheusRules
+Loki's own LogQL alert rules (the embedded ruler) are separate from these and are not counted here.
 
 ### Making dormant rules impossible
 
@@ -708,16 +722,14 @@ All monitoring components are managed via ArgoCD:
 
 ### Recently Completed (March 2026)
 
-- ✅ **Log Collector Migration:** Migrated from Promtail (EOL March 2026) to Grafana Alloy, deployed at v1.13.0 and now on **v1.22.0** (chart 1.16.0)
-- ✅ **Ingress NGINX Monitoring:** 7 PrometheusRule alerts + dedicated Grafana dashboard (PR #498)
+- ✅ **Log Collector Migration:** Migrated from Promtail (EOL March 2026) to Grafana Alloy, deployed at v1.13.0 and now on **v1.23.0** (chart 1.17.0)
+- ✅ **Ingress NGINX Monitoring:** 7 PrometheusRule alerts + dedicated Grafana dashboard (PR #498); retired with ingress-nginx on 2026-11-15 and replaced by the LAN gateway's alerts and dashboard
 - ✅ **Trivy Compliance Reporting:** Weekly CronJob posting compliance summaries to AlertManager (PR #494)
 - ✅ **Loki Log-Based Alerting:** 9 LogQL alert rules via embedded ruler (PR #489)
 
 ### Coming Soon
 
-- **Alert Notification Setup**
-  - Slack/Discord integration for critical alerts
-  - Daily health report summaries
+- **Daily health report summaries** (push notifications are done: ntfy since 2026-11-05, alongside email)
 
 ## Troubleshooting
 
@@ -767,3 +779,7 @@ kubectl exec -n default prometheus-kube-prometheus-stack-prometheus-0 -c prometh
 - [UniFi Poller Application Guide](../applications/unipoller.md)
 - [Storage Configuration](../storage/synology-csi.md)
 - [Troubleshooting Guide](../troubleshooting/monitoring.md)
+
+---
+
+**Last Updated:** 2026-12-19

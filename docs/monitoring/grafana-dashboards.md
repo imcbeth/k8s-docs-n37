@@ -657,7 +657,7 @@ These dashboards are organized in **Grafana folders** for easier navigation:
 - **Folder: Synology** - 2 NAS monitoring dashboards
 - **Folder: UniFi** - 7 network infrastructure dashboards
 - **Folder: Security** - 3 security dashboards (Trivy, Falco, Gatekeeper)
-- **Folder: Network** - 2 network dashboards (Network Utilization, Ingress NGINX)
+- **Folder: Network** - 2 network dashboards (Network Utilization, LAN Gateway)
 - **Folder: General** - 4 custom Pi cluster dashboards + Storage + APM + CI/CD
 
 **ConfigMap Label for Folders:**
@@ -668,14 +668,14 @@ labels:
   folder: "loki"  # or "synology", "unifi"
 ```
 
-## Dashboard Audit (Updated 2026-03-01)
+## Dashboard Audit (Updated 2026-12-19)
 
 ### Current State
 
-**Total Dashboards:** 49 (all provisioned via ConfigMap) ✅
-**Custom Dashboards:** 10 (4 original + Trivy + Falco + Argo Workflows + Gatekeeper + Ingress NGINX + APM)
+**Total Dashboards:** 53 (all provisioned via ConfigMap) ✅
+**Custom Dashboards:** 12 (Pi cluster overview, node resources, temperature, Loki log analytics, storage performance, network utilization, APM, Trivy, Falco, Gatekeeper, Argo Workflows, LAN gateway; the LAN gateway dashboard replaced Ingress NGINX on 2026-11-15)
 **Migrated Community Dashboards:** 13 (Loki: 4, Synology: 2, UniFi: 7)
-**Kube-Prometheus-Stack Dashboards:** 26
+**Chart-provided Dashboards:** 28 (27 from kube-prometheus-stack, 1 from the Falcosidekick chart)
 **Uncommitted Dashboards:** 0 ✅
 
 All dashboards are managed as code - there are **no manually created or uncommitted dashboards** in the Grafana UI.
@@ -930,3 +930,7 @@ All dashboards use structured datasource format:
 - [LogQL Documentation](https://grafana.com/docs/loki/latest/logql/)
 - [node_exporter Metrics](https://github.com/prometheus/node_exporter#enabled-by-default)
 - [Raspberry Pi 5 Thermal Specifications](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-5)
+
+---
+
+**Last Updated:** 2026-12-19

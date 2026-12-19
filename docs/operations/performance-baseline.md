@@ -8,16 +8,16 @@ description: "What 'normal' looks like — concrete P99 latencies, throughput, r
 
 The answer to "is the cluster slow today?" These numbers are the **steady-state** measurements you should compare against when investigating a perceived degradation. Anything more than ~3-5× a baseline value warrants investigation; anything within ~2× is normal variance for a Pi cluster on home networking.
 
-Baselines captured 2026-06-03 at low-to-moderate load (38 ArgoCD apps, no active deploys, no Velero backup running). Refresh quarterly per the [capacity planning review](./capacity-planning.md#reviewing-the-plan).
+Baselines captured 2026-06-03 at low-to-moderate load (38 ArgoCD apps, no active deploys, no Velero backup running). The control-plane figures and the ingress section were re-measured on 2026-12-19 (1h and 6h windows). Refresh quarterly per the [capacity planning review](./capacity-planning.md#reviewing-the-plan).
 
 ## Control plane
 
 | Metric | P99 baseline | Watch threshold | What it tells you |
 |--------|-------------:|-----------------|-------------------|
-| `apiserver_request_duration_seconds{verb=~"GET\|LIST"}` | **49 ms** | > 250 ms | Read-path latency. Spikes from heavy controllers (operators reconciling) or etcd pressure. |
-| `apiserver_request_duration_seconds{verb=~"POST\|PUT\|PATCH\|DELETE"}` | **462 ms** | > 1.5 s | Write path. Higher than read because etcd write involves disk fsync. NVMe is fast but iSCSI etcd would be much worse — we run etcd local. |
-| `etcd_request_duration_seconds` | **24 ms** | > 100 ms | etcd is the critical path. P99 above 100 ms = control plane slow + admission webhooks timing out cascade. |
-| `coredns_dns_request_duration_seconds` | **36 ms** | > 200 ms | DNS latency. Mostly forward-plugin upstream waits (UniFi → Cloudflare). Cluster-local lookups are sub-ms. |
+| `apiserver_request_duration_seconds{verb=~"GET\|LIST"}` | **25 ms** (49 ms in June) | > 250 ms | Read-path latency. Spikes from heavy controllers (operators reconciling) or etcd pressure. |
+| `apiserver_request_duration_seconds{verb=~"POST\|PUT\|PATCH\|DELETE"}` | **66 ms** (462 ms in June) | > 1.5 s | Write path. Higher than read because etcd write involves disk fsync. NVMe is fast but iSCSI etcd would be much worse — we run etcd local. |
+| `etcd_request_duration_seconds` | **25 ms** | > 100 ms | etcd is the critical path. P99 above 100 ms = control plane slow + admission webhooks timing out cascade. |
+| `coredns_dns_request_duration_seconds` | **55 ms** (36 ms in June) | > 200 ms | DNS latency. Mostly forward-plugin upstream waits (UniFi → Cloudflare). Cluster-local lookups are sub-ms. |
 
 **Query reference:**
 
@@ -28,24 +28,24 @@ histogram_quantile(0.99,
 )
 ```
 
-## Ingress (nginx)
+## Ingress (LAN gateway)
 
-P95 latency per ingress, baseline measurement under steady traffic:
+ingress-nginx was replaced by the Istio [LAN gateway](../applications/lan-gateway.md) on 2026-11-15; its June baseline (argocd 5 ms, Grafana 9 ms P95) no longer applies. P95 per backend through the gateway, 6h window on 2026-12-19:
 
-| Ingress | P95 baseline | Notes |
-|---------|-------------:|-------|
-| `argocd-ingress` | **5 ms** | TLS-passthrough — nginx routes bytes, no L7 processing |
-| `kube-prometheus-stack-grafana` | **9 ms** | TLS-termination + HTTP proxy |
-| `argo-workflows-ingress` | NaN (no traffic) | Behind oauth2-proxy; latency only observed during active sessions |
-| `zot`, `web` (lifeonabike), `localstack-ingress`, `falco-ui`, `oauth2-proxy`, `flink-demo` | NaN | Low or no traffic at baseline measurement time |
+| Backend | P95 | Notes |
+|---------|----:|-------|
+| `argocd-server` | **87 ms** | Mostly UI API calls |
+| `kube-prometheus-stack-grafana` | ~4 s | Dominated by long-running dashboard and live queries, not by the gateway; read per-route before alarming |
+| `zot` | ~660 ms | Blob transfers (image layers), so size-bound |
+| workflows, status, oauth and the rest | NaN | Little or no traffic in the window |
 
-**Watch threshold:** P95 > 50 ms sustained for 15 minutes (warning), > 200 ms (critical).
+**Watch:** the `lan-gateway-alerts` rules (5xx rate, p95 overall and per backend) encode the thresholds; see [LAN Gateway](../applications/lan-gateway.md#monitoring).
 
 ```promql
-# P95 by ingress
+# P95 by backend through the LAN gateway (milliseconds)
 histogram_quantile(0.95,
-  sum by (le, ingress) (
-    rate(nginx_ingress_controller_request_duration_seconds_bucket[5m])
+  sum by (le, destination_service_name) (
+    rate(istio_request_duration_milliseconds_bucket{source_workload="lan-gateway-istio", reporter="source"}[30m])
   )
 )
 ```
@@ -211,3 +211,7 @@ graph TD
 - **[Capacity Planning](./capacity-planning.md)** — when slowdown is caused by resource saturation
 - **[Runbooks](./runbooks.md)** — recipes for the most common slow-cluster fixes
 - **[Grafana Dashboards](../monitoring/grafana-dashboards.md)** — pre-built views of these metrics
+
+---
+
+**Last Updated:** 2026-12-19

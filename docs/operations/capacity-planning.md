@@ -22,24 +22,24 @@ The cluster baselines below are point-in-time; query the live metrics for curren
 | **Network storage** | 1 × Synology DS925+ | — | iSCSI targets on volume2 (SSD) + volume4 (HDD) |
 | **Off-site backup** | Backblaze B2 | — | Velero schedules — daily + weekly |
 
-## Current baseline (2026-06-03)
+## Current baseline (2026-12-19)
 
-Snapshot of typical steady-state utilization. Refresh with `kubectl top nodes` for current.
+Snapshot of typical steady-state utilization. Refresh with `kubectl top nodes` and `kubectl describe nodes` for current.
 
 | Node | CPU % | Memory % | Mem requests | Mem limits |
 |------|-------|----------|--------------|-----------|
-| control-plane | 19 | 36 | 7% | 23% |
-| node01 | 28 | 36 | 27% | **80%** |
-| node02 | 13 | 37 | 24% | 45% |
-| node03 | 32 | 43 | 34% | 69% |
-| node04 | 18 | 41 | 30% | 65% |
+| control-plane | 19 | 43 | 5% | 18% |
+| node01 | 20 | 37 | 27% | 75% |
+| node02 | 25 | 28 | 30% | 63% |
+| node03 | 30 | 43 | 33% | **81%** |
+| node04 | 15 | 42 | 33% | 75% |
 
 **Key observations:**
 
-- **CPU is well under-utilized** (13-32%) — plenty of headroom for compute work.
-- **Memory requests are conservative** (24-34% on workers). The cluster is far from request-saturated.
-- **Memory limits are aggressive** (45-80% on workers). This is intentional: VPA's recommender values point to limits below 2× requests for most pods, so the limits matter more than requests in practice. **Node01 at 80% is the watch-this-first node.**
-- 38 ArgoCD apps deployed, 149 GiB of PVCs (84 GiB Retain + 65 GiB Delete policy).
+- **CPU is well under-utilized** (15-30%) — plenty of headroom for compute work.
+- **Memory requests are conservative** (27-33% on workers). The cluster is far from request-saturated.
+- **Memory limits are aggressive** (63-81% on workers). This is intentional: VPA's recommender values point to limits below 2× requests for most pods, so the limits matter more than requests in practice. **node03 at 81% is the watch-this-first node** (node01 was, at 80%, in the 2026-06-03 baseline).
+- 38 ArgoCD apps deployed; 150 GiB of iSCSI PVCs (83 GiB Retain + 67 GiB Delete policy) plus the 100 GiB static NFS photo inbox.
 
 ## Per-resource detail
 
@@ -214,3 +214,7 @@ Yearly:
 - **[Resource Quotas](../security/resource-quotas.md)** — per-namespace caps that prevent runaway consumption
 - **[Synology CSI](../storage/synology-csi.md)** — iSCSI configuration, volume layout
 - **[Hardware](../getting-started/hardware.md)** — physical hardware spec
+
+---
+
+**Last Updated:** 2026-12-19
