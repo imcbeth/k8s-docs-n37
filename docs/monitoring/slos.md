@@ -265,3 +265,7 @@ The recording rule needs at least 30 days of data. For new targets, expect `NaN`
 - **[Kube Prometheus Stack](../applications/kube-prometheus-stack.md)** — where the recording rules and alerts live
 - **[Uptime Kuma](../applications/uptime-kuma.md)** — true end-to-end status page (independent of Prometheus)
 - **[Network Policies](../security/network-policies.md)** — NetworkPolicy is the most common cause of broken probes
+
+---
+
+**Last Updated:** 2026-12-19

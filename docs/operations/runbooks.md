@@ -492,3 +492,7 @@ The order matters: Synology NAS must be **up** before nodes boot, otherwise iSCS
 - **[ArgoCD](../applications/argocd.md)** — multi-source patterns, sync waves
 - **[Velero](../applications/velero.md)** — backup schedules + restore command reference
 - **[Network Policies](../security/network-policies.md)** — when NetPol is the actual blocker
+
+---
+
+**Last Updated:** 2026-12-19
