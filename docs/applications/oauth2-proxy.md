@@ -221,4 +221,4 @@ kubectl logs -n istio-system deploy/lan-gateway-istio | grep UAEX | tail
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19

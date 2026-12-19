@@ -997,3 +997,7 @@ See [Secrets Management](../security/secrets-management.md) for details on manag
 - [Alternative UniFi Webhook (kashalls)](https://github.com/kashalls/external-dns-unifi-webhook)
 - [Official Ubiquiti Developer Resources](https://developer.ui.com) (official APIs, SDKs, and developer documentation)
 - [UniFi API reference](https://ubntwiki.com/products/software/unifi-controller/api) (community-maintained, unofficial, may be outdated; use as a supplemental resource)
+
+---
+
+**Last Updated:** 2026-12-19

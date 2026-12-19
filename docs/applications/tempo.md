@@ -225,4 +225,4 @@ If Tempo pod is rejected by Gatekeeper's resource-limits policy, the resource sp
 
 ---
 
-**Last Updated:** 2026-06-01
+**Last Updated:** 2026-12-19

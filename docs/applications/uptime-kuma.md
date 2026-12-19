@@ -13,7 +13,7 @@ Uptime Kuma is a self-hosted uptime monitoring tool that provides a real-time st
 |----------|-------|
 | **Namespace** | `uptime-kuma` |
 | **Chart** | `helm-charts/uptime-kuma` v4.2.0 |
-| **App Version** | **`2.5.12`** (2026-11-21, Renovate PR #1235) — migrated from `1.23.17-debian` on 2026-09-07 (PR #908). See [The 1.x → 2.x migration](#the-1x--2x-migration-2026-09-07). |
+| **App Version** | **`2.5.13`** (2026-12-05, Renovate PR #1289; its 13 critical CVEs, all in bundled components, are accepted in the Trivy alert by exact tag — see [Trivy Operator](./trivy-operator.md)) — migrated from `1.23.17-debian` on 2026-09-07 (PR #908). See [The 1.x → 2.x migration](#the-1x--2x-migration-2026-09-07). |
 | **ArgoCD App** | `uptime-kuma` (project: `infrastructure`, wave: `0`) |
 | **Status Page URL** | `https://status.k8s.n37.ca` |
 | **Storage** | 5Gi iSCSI PVC (`synology-iscsi-delete`) |
@@ -397,4 +397,4 @@ kubectl delete pod -n uptime-kuma -l app.kubernetes.io/name=uptime-kuma
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19

@@ -15,7 +15,7 @@ Apache Flink stateful stream processing platform, managed by the Flink Kubernete
 | **Operator namespace** | `flink-operator` |
 | **Jobs namespace** | `flink-demo` |
 | **Operator version** | 1.16.1 (image, pinned in `values.yaml`; Helm chart 1.15.0). Accepts `flinkVersion` up to `v2_2` |
-| **Flink runtime** | **2.2.1** (image `flink-demo:2.0.0`, `flinkVersion: v2_2`, since 2026-11-21); Java: Temurin 17.0.21 |
+| **Flink runtime** | **2.2.1** (image `flink-demo:2.0.1`, `flinkVersion: v2_2`; 2.0.0 on 2026-11-21, 2.0.1 on 2026-12-05 for Temurin 17.0.21.1); Java: Temurin 17.0.21.1 |
 | **ArgoCD Apps** | `flink-operator`, `flink-demo` |
 | **Flink UI** | [https://flink.k8s.n37.ca](https://flink.k8s.n37.ca) (GitHub SSO; routes to the kafka-to-s3 JobManager, the long-running job) |
 | **Istio Mesh** | Enabled (Ambient mode) |
@@ -99,7 +99,7 @@ metadata:
   name: my-job
   namespace: flink-demo
 spec:
-  image: registry.k8s.n37.ca/flink-demo:2.0.0
+  image: registry.k8s.n37.ca/flink-demo:2.0.1
   flinkVersion: v2_2
   flinkConfiguration:
     taskmanager.numberOfTaskSlots: "1"
@@ -122,7 +122,7 @@ spec:
 Key settings for Python jobs:
 
 - `jarURI` uses `local://` (file already in the Docker image) or a remote URI
-- `flinkVersion` must match the image runtime — `v2_2` for the current `flink-demo:2.0.0` image. Change both in the same commit
+- `flinkVersion` must match the image runtime — `v2_2` for the current `flink-demo:2.0.1` image. Change both in the same commit
 - `memory: "1Gi"` minimum — see Memory Configuration below
 
 ### Replaying the batch job (file-to-kafka)
@@ -165,12 +165,12 @@ In Application mode each `FlinkDeployment` runs exactly one job — the one bake
 ## Custom Docker Image
 
 **Location:** `manifests/base/flink-demo/docker/Dockerfile` (homelab repo)
-**Image:** `registry.k8s.n37.ca/flink-demo:2.0.0`
+**Image:** `registry.k8s.n37.ca/flink-demo:2.0.1`
 
 | Layer | Version |
 |---|---|
 | Base | `apache/flink:2.2.1-java17` (Ubuntu 24.04) |
-| JDK | Temurin 17.0.21 (`eclipse-temurin:17.0.21_9-jdk-noble`, copied over `/opt/java/openjdk`; the base image ships 17.0.19) |
+| JDK | Temurin 17.0.21.1 (`eclipse-temurin:17.0.21.1_2-jdk-noble`, copied over `/opt/java/openjdk`; the base image ships 17.0.19) |
 | PyFlink | `apache-flink==2.2.1`, built from source (no linux/aarch64 wheel); `pyarrow` pinned `>=14.0.1,<17` (resolves 16.1.0) |
 | Kafka connector | `flink-sql-connector-kafka-5.0.0-2.2.jar` in `/opt/flink/lib/` |
 | Other | `boto3` for the S3 writes |
@@ -333,4 +333,4 @@ The host is on the [LAN gateway](./lan-gateway.md) with forward-auth. A 403 mean
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19

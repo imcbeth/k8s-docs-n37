@@ -588,3 +588,7 @@ This fix was implemented to resolve certificate health check failures for intern
 - [SNMP Exporter](./snmp-exporter.md) - Synology NAS monitoring
 - [Cert Manager](./cert-manager.md) - Automatic certificate management
 - [Monitoring Overview](../monitoring/overview.md) - Complete monitoring architecture
+
+---
+
+**Last Updated:** 2026-12-19

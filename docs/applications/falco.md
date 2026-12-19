@@ -71,7 +71,7 @@ Falco is deployed via ArgoCD using the official Falcosecurity Helm chart.
 
 **Configuration:** `manifests/base/falco/values.yaml`
 
-**Version:** Helm chart 9.2.2 (Falco 0.45.2, falcoctl 0.14.3, falcosidekick 2.35.1; as of 2026-11-21, verified against the cluster)
+**Version:** Helm chart 9.2.2 (Falco 0.45.2, falcoctl 0.14.3, falcosidekick 2.35.1, falcosidekick-ui 2.3.1; as of 2026-12-19, verified against the cluster)
 
 **Sync Wave:** -5 (after monitoring stack for Prometheus/Loki integration)
 
@@ -247,17 +247,27 @@ so operators can fill it in:
     condition: replace
   condition: >
     (
-      (k8s.ns.name in (synology-csi, uptime-kuma, default) and
+      (k8s.ns.name in (synology-csi, uptime-kuma, default, trivy-system) and
        container.image.repository = "docker.io/alpine/k8s") or
+      (k8s.ns.name = "argo-workflows" and
+       container.image.repository in ("docker.io/alpine/k8s",
+                                      "quay.io/argoproj/argoexec")) or
+      (k8s.ns.name = "default" and
+       container.image.repository in ("quay.io/kiwigrid/k8s-sidecar",
+                                      "docker.io/kiwigrid/k8s-sidecar")) or
       ...
     )
 ```
 
 The rule **stays enabled**, so an unexpected container talking to the API server
 still fires. Exemptions are **(namespace AND image) pairs, never image alone** —
-a compromised pod running `alpine/k8s` anywhere other than the three namespaces
+a compromised pod running `alpine/k8s` anywhere other than the namespaces
 that legitimately do still alerts, and that pairing is most of the value of
 keeping the rule on at all.
+
+:::warning Falco matches the runtime's image name, not the pod spec's
+`container.image.repository` is the name containerd recorded for the image. containerd keeps one name per digest: on 2026-12-19 Grafana's k8s-sidecar (spec `quay.io/kiwigrid/k8s-sidecar:2.18.0`) and Loki's (`docker.io/kiwigrid/k8s-sidecar:2.18.0`) shared a digest, the docker.io pull came first, and Grafana's events arrived as `docker.io/…`, slipping past a quay.io-only exemption (10 events in 6h). When two registries serve the same image, list both names (homelab #1340). The same day the `trivy-system` compliance-reporter moved to `alpine/k8s` and was added.
+:::
 
 Result after rollout: **zero matches in 8 minutes**, down from ~25k/day.
 
@@ -599,3 +609,7 @@ Falco namespace has a NetworkPolicy restricting traffic:
 - [Trivy Operator](./trivy-operator.md) - Container vulnerability scanning
 - [Network Policies](../security/network-policies.md) - Falco namespace isolation
 - [Grafana Dashboards](../monitoring/grafana-dashboards.md) - Security dashboards
+
+---
+
+**Last Updated:** 2026-12-19

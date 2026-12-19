@@ -13,7 +13,7 @@ Grafana Loki with Grafana Alloy provides centralized log aggregation and queryin
 
 - **Namespace:** `loki`
 - **Helm Chart:** `grafana/loki`
-- **Chart Version:** `7.7.0` (as of 2026-11-21, verified against the cluster; Renovate PR #1239). Chart appVersion declares 3.6.20 but the chart's own default image tag is still `grafana/loki:3.6.11`, which is what runs — compare `helm template` against the running image rather than assuming appVersion.
+- **Chart Version:** `7.7.0` (as of 2026-12-19, verified against the cluster; Renovate PR #1239). Chart appVersion declares 3.6.20 but the chart's own default image tag is still `grafana/loki:3.6.11`, which is what runs — compare `helm template` against the running image rather than assuming appVersion.
 - **Deployment Mode:** SingleBinary (monolithic, explicit — Loki v7 default is SimpleScalable)
 - **Deployment:** Managed by ArgoCD
 - **Sync Wave:** `-12` (after kube-prometheus-stack -15, before cert-manager -10)
@@ -22,7 +22,8 @@ Grafana Loki with Grafana Alloy provides centralized log aggregation and queryin
 
 - **Namespace:** `loki`
 - **Helm Chart:** `grafana/alloy`
-- **Chart Version:** `1.16.0` (as of 2026-11-21, verified against the cluster); running image `grafana/alloy:v1.22.0`
+- **Chart Version:** `1.17.0` (as of 2026-12-19, verified against the cluster; Renovate PR #1316); running image `grafana/alloy:v1.23.0`
+- **Positions on the node:** `alloy.storagePath: /var/lib/alloy/data` on a `hostPath` (`/var/lib/alloy`, `DirectoryOrCreate`), since 2026-12-16 (homelab #1321). With the chart default `/tmp/alloy` the read positions lived on the container filesystem, so every rollout re-read every pod log from the start; Loki refused the old lines as `entry too far behind`, which fails the whole batch, so current lines were dropped with them (~5M entries on 2026-12-16, with `AlloyLokiWriteFailures` firing). Positions are in `loki.source.kubernetes.pods/positions.yml` under the storage path.
 - **Deployment:** DaemonSet, 5/5 (one pod per node, control-plane included) + OTLP → Tempo forwarding
 - **Sync Wave:** `-11` (after Loki -12)
 
@@ -1352,3 +1353,7 @@ reintroduces whole-batch rejection.
 - [Grafana Alloy Documentation](https://grafana.com/docs/alloy/latest/)
 - [`loki.source.kubernetes` reference](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.kubernetes/)
 - [Loki Helm Chart](https://github.com/grafana/loki/tree/main/production/helm/loki)
+
+---
+
+**Last Updated:** 2026-12-19

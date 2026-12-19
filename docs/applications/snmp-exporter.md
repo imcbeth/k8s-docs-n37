@@ -584,3 +584,7 @@ SNMP exporter was added to provide comprehensive NAS monitoring:
 - [Prometheus SNMP Exporter](https://github.com/prometheus/snmp_exporter)
 - [Synology SNMP MIB Guide](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Firmware/DSM/All/enu/Synology_MIB_Guide.pdf)
 - [SNMPv3 Security](https://www.rfc-editor.org/rfc/rfc3414)
+
+---
+
+**Last Updated:** 2026-12-19
