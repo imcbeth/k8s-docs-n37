@@ -120,8 +120,8 @@ graph TB
 - **Power**: ~75-100W for the five nodes under load; ~140-180W with switch, router and NAS (see [Hardware](./hardware#power-budget))
 - **Availability**: 99%+ uptime with proper maintenance
 
+This architecture provides an excellent foundation for learning Kubernetes, cloud-native technologies, and modern infrastructure practices while maintaining reasonable costs and power consumption.
+
 ---
 
 **Last Updated:** 2026-12-19
-
-This architecture provides an excellent foundation for learning Kubernetes, cloud-native technologies, and modern infrastructure practices while maintaining reasonable costs and power consumption.
