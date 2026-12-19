@@ -119,8 +119,7 @@ graph TB
   - Threat intelligence and reputation filtering
   - Content filtering
 - **Status:** Integrated into UniFi OS, active across all VLANs
-- **Previous Solution:** Pi-hole (deprecated and not deployed - migrated to CyberSecure Enhanced)
-  - **Note:** Pi-hole manifests remain in the homelab repository for historical reference but are not deployed to the cluster
+- **Previous Solution:** Pi-hole (retired; replaced by CyberSecure Enhanced, and its manifests have since been removed from the homelab repository)
 
 ## Kubernetes Cluster Network (VLAN 10)
 
@@ -247,7 +246,7 @@ See the [MetalLB guide](../applications/metallb.md) for detailed configuration.
 
 ### Ingress Configuration
 
-- **Gateway:** `istio-system/lan-gateway`, Gateway API class `istio` (istiod 1.30, ArgoCD app `istio-gateway`). Replaced ingress-nginx on 2026-11-15.
+- **Gateway:** `istio-system/lan-gateway`, Gateway API class `istio` (istiod 1.31.6, ArgoCD app `istio-gateway`). Replaced ingress-nginx on 2026-11-15.
 - **External IP:** 10.0.10.11 (via MetalLB; 10.0.10.10 was ingress-nginx's and is free)
 - **TLS:** Let's Encrypt via cert-manager (Cloudflare DNS-01 challenge), one `Certificate` per host
 - **Security Headers:** HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy (per-route filter)
@@ -300,7 +299,7 @@ Two external-dns instances run in the `external-dns` namespace, each with its **
 | Instance | Provider | Zones | Sources | Credential |
 |---|---|---|---|---|
 | `external-dns-cloudflare` | cloudflare | `n37.ca`, `lifeonabike.ca` | ingress, service | `cloudflare-api-token` |
-| `external-dns-unifi` | webhook → `external-dns-unifi-webhook` | `k8s.n37.ca`, `lifeonabike.ca` | ingress, service, **crd** | `unifi-*` |
+| `external-dns-unifi` | webhook → `external-dns-unifi-webhook` | `k8s.n37.ca`, `lifeonabike.ca` | ingress, service, **gateway-httproute**, **crd** | `unifi-*` |
 
 Both run `--policy=upsert-only` with a TXT registry, so neither deletes records it no longer manages.
 
@@ -385,11 +384,20 @@ See the [cert-manager guide](../applications/cert-manager.md) for detailed confi
 
 ### Certificate List
 
-| Domain | Type | Issuer | Valid Until | Used By |
-|--------|------|--------|-------------|---------|
-| argocd.k8s.n37.ca | TLS | Let's Encrypt | Auto-renew | ArgoCD |
-| grafana.k8s.n37.ca | TLS | Let's Encrypt | Auto-renew | Grafana |
-| localstack.k8s.n37.ca | TLS | Let's Encrypt | Auto-renew | LocalStack |
+Ten Let's Encrypt certificates, one per LAN gateway host, all in `istio-system` (named `<host>-gw`) and issued by the `lets-encrypt-k8s-n37-ca-prod` ClusterIssuer; plus the Flink operator's self-signed webhook certificate. All 11 Ready as of 2026-12-19.
+
+| Domain | Used By |
+|--------|---------|
+| `argocd.k8s.n37.ca` | Argo CD |
+| `grafana.k8s.n37.ca` | Grafana |
+| `workflows.k8s.n37.ca` | Argo Workflows |
+| `falco.k8s.n37.ca` | Falcosidekick UI |
+| `flink.k8s.n37.ca` | Flink dashboard |
+| `localstack.k8s.n37.ca` | LocalStack |
+| `registry.k8s.n37.ca` | Zot registry |
+| `status.k8s.n37.ca` | Uptime Kuma |
+| `oauth.k8s.n37.ca` | oauth2-proxy |
+| `lifeonabike.ca`, `www.lifeonabike.ca` | lifeonabike.ca (LAN path) |
 
 ## Firewall & Security
 
@@ -421,7 +429,7 @@ See the [cert-manager guide](../applications/cert-manager.md) for detailed confi
 - Allow Prometheus scraping from monitoring namespace
 - Allow istio-system control plane communication
 
-**Namespace-specific Policies.** 29 namespaces carry their own policy as of 2026-10-28; representative examples:
+**Namespace-specific Policies.** 28 of 34 namespaces carry their own policy as of 2026-12-19; representative examples:
 
 - `istio-system` - Allow HBONE tunnel, istiod xDS, Prometheus scraping; `lan-gateway-ingress` admits 80/443 to the LAN gateway pods
 - `gatekeeper-system` - Allow webhook calls, Prometheus scraping
@@ -452,7 +460,7 @@ See [Network Policies](../security/network-policies.md) for detailed configurati
 
 - **Status:** Deployed and active
 - **Mode:** Ambient (sidecar-less architecture)
-- **Version:** 1.28.3
+- **Version:** 1.31.6
 - **Components:**
   - `istiod` - Control plane (1 replica)
   - `ztunnel` - Per-node DaemonSet for L4 mTLS
@@ -483,7 +491,7 @@ Ambient mode eliminates per-pod sidecars, reducing resource overhead by ~90% com
 ### Latency
 
 - **Pod-to-Pod (same node):** < 1ms (local)
-- **Pod-to-Pod (cross-node):** 1-2ms (via Calico overlay)
+- **Pod-to-Pod (cross-node):** 1-2ms (native BGP routing; no tunnel within 10.0.10.0/24)
 - **Pod-to-External:** Depends on service location
 
 ## Troubleshooting
@@ -631,4 +639,4 @@ kubectl get l2advertisement -n metallb-system -o yaml
 
 ---
 
-**Last Updated:** 2026-02-14
+**Last Updated:** 2026-12-19

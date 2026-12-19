@@ -66,6 +66,15 @@ The generator creates Terraform configurations for:
 | **Port Profiles** | `unifi_port_profiles.tf` | Switch configurations |
 | **Wireless Networks** | `unifi_wlans.tf` | WiFi SSIDs |
 | **User Groups** | `unifi_user_groups.tf` | Access control |
+| **Users** | `unifi_users.tf` | Client devices (fixed IPs, names) |
+| **AP Groups** | `unifi_ap_groups.tf` | Access point groupings for SSIDs |
+| **RADIUS Profiles** | `unifi_radius_profiles.tf` | RADIUS authentication profiles |
+| **Static Routes** | `unifi_static_routes.tf` | Routing table entries |
+| **Dynamic DNS** | `unifi_dynamic_dns.tf` | DDNS providers |
+| **Sites** | `unifi_sites.tf` | Controller sites |
+| **Settings** | `unifi_settings_mgmt.tf`, `unifi_settings_radius.tf`, `unifi_settings_usg.tf` | Controller, RADIUS and gateway settings |
+
+Each type also gets a `*_import.tf` (import blocks) and, for most, a `*_map.tf` (the data the resources iterate over). Resources use the `paultyng/unifi` provider, pinned to `0.41.0` in `providers.tf`.
 
 ## Usage
 
@@ -86,12 +95,16 @@ cd unifi-tf-generator
 # Test connectivity to UniFi controller
 make test
 
-# Prompt for UniFi controller password (input will be hidden)
-read -s -p "Enter UniFi controller password: " UNIFI_PASSWORD
+# Preferred: a UniFi API key (created in the UniFi Network application),
+# sent as an X-API-KEY header, so no login or cookie is needed
+read -s -p "Enter UniFi API key: " SECRET_UNIFI_TOKEN
 echo
+SECRET_UNIFI_TOKEN="$SECRET_UNIFI_TOKEN" ./scripts/all.sh -i <CONTROLLER_IP>
 
-# Generate complete Terraform configuration without exposing the password on the command line
-UNIFI_PASSWORD="$UNIFI_PASSWORD" ./scripts/all.sh -i <CONTROLLER_IP> -u <USERNAME>
+# Alternative: username and password (the script logs in and uses the session cookie)
+read -s -p "Enter UniFi controller password: " SECRET_UNIFI_PASSWORD
+echo
+SECRET_UNIFI_PASSWORD="$SECRET_UNIFI_PASSWORD" ./scripts/all.sh -i <CONTROLLER_IP> -u <USERNAME>
 
 # Initialize and import existing infrastructure
 terraform init
@@ -279,3 +292,7 @@ terraform plan
 
 - **[unifi-tf-generator](https://github.com/imcbeth/unifi-tf-generator)** - Terraform generation toolkit
 - **[homelab](https://github.com/imcbeth/homelab)** - Kubernetes infrastructure manifests
+
+---
+
+**Last Updated:** 2026-12-19

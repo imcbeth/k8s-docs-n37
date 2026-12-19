@@ -40,7 +40,7 @@ graph LR
 | **Replicas** | 2 (rolling update) |
 | **Service** | `kube-dns` ClusterIP `10.96.0.10` (well-known) |
 | **Metrics port** | `9153/metrics` (Prometheus format) |
-| **Health port** | `8181/health` (Liveness/Readiness) |
+| **Health ports** | `8080/health` (liveness), `8181/ready` (readiness) |
 | **CPU request / limit** | `100m` / unlimited |
 | **Memory request / limit** | `70Mi` / `170Mi` |
 
@@ -48,7 +48,7 @@ CoreDNS is **not** managed by ArgoCD — it ships with `kubeadm` cluster bootstr
 
 ## Configuration (Corefile)
 
-The current Corefile is the upstream kubeadm default with one Pi-friendly tweak (cache disabled for `cluster.local`):
+The current Corefile is the unchanged kubeadm default (verified 2026-12-19). Recent kubeadm versions already turn caching off for `cluster.local`:
 
 ```corefile
 .:53 {
@@ -85,7 +85,7 @@ The current Corefile is the upstream kubeadm default with one Pi-friendly tweak 
 | `ready` | `/ready` endpoint on `:8181`. Used by kubelet readiness probe — only routes traffic when all plugins have started. |
 | `kubernetes cluster.local in-addr.arpa ip6.arpa` | The plugin that actually resolves Service and Pod records via the Kubernetes API. `pods insecure` means pod-IP DNS records are not verified against API auth (safe — no actual data exposed). `fallthrough` lets reverse DNS queries (`in-addr.arpa`/`ip6.arpa`) fall through to `forward` if Kubernetes doesn't own them. |
 | `prometheus :9153` | Exposes `/metrics` for ServiceMonitor scraping (request count, duration, cache hit ratio, etc). |
-| `forward . /etc/resolv.conf` | Any query CoreDNS can't answer goes to whatever's in the pod's `/etc/resolv.conf` (= the node's). `max_concurrent 1000` raises the limit from the default 1000 — irrelevant here, included by default. |
+| `forward . /etc/resolv.conf` | Any query CoreDNS can't answer goes to whatever's in the pod's `/etc/resolv.conf` (= the node's). `max_concurrent 1000` caps concurrent upstream queries; part of the kubeadm default and never reached here. |
 | `cache 30 { disable success cluster.local; disable denial cluster.local }` | 30-second cache for **everything except** `cluster.local`. The disables matter: in-cluster Service IPs change every time a pod gets a new IP, and we want resolution to see fresh state — no DNS-caused outages after a pod restart. Upstream queries DO cache (cuts traffic to UniFi gateway). |
 | `loop` | Detects forwarding loops and crashes the pod on startup if one exists. Safety net — refuses to start if `/etc/resolv.conf` points back to itself. |
 | `reload` | Watches the Corefile ConfigMap and reloads on change. ConfigMap edits take effect within ~30s without a pod restart. |
@@ -112,8 +112,8 @@ The current Corefile is the upstream kubeadm default with one Pi-friendly tweak 
 
 In this homelab, `*.k8s.n37.ca` records exist in **two** DNS zones:
 
-- **External (Cloudflare)** — resolves to the public WAN IP (unused; no port-forward to the cluster).
-- **Internal (UniFi gateway)** — resolves to the LAN gateway's MetalLB VIP `10.0.10.11` (ingress-nginx's `10.0.10.10` until 2026-11-15).
+- **External (Cloudflare)** — no public A record. The Cloudflare external-dns instance refuses RFC1918 targets (`--exclude-target-net=10.0.0.0/8`), and the old records were deleted in 2026-09; a DoH query for `argocd.k8s.n37.ca` returns NOERROR with no answer (checked 2026-12-19).
+- **Internal (UniFi gateway)** — resolves to the LAN gateway's MetalLB VIP `10.0.10.11` (ingress-nginx's `10.0.10.10` until 2026-11-15). The records are written by the `external-dns-unifi` instance from each HTTPRoute's hostnames.
 
 CoreDNS itself isn't doing the split — it forwards to the node's resolver, which is the UniFi gateway. The gateway returns the internal record. Result: in-cluster lookups of `argocd.k8s.n37.ca` resolve to `10.0.10.11` (MetalLB VIP).
 
@@ -211,5 +211,9 @@ Common causes:
 ## Related
 
 - **[Cloudflare Tunnel](./cloudflare-tunnel.md)** — for public services that route via Cloudflare instead of MetalLB.
-- **external-dns** — manages public DNS records (Cloudflare zone) and internal DNS records (UniFi webhook). Not a CoreDNS plugin; runs separately and updates upstream DNS providers based on Ingress hostnames.
-- **Split-horizon DNS** — the UniFi gateway returns the **internal** MetalLB VIP for `*.k8s.n37.ca`; Cloudflare returns the public WAN IP. CoreDNS forwards via the node, which uses UniFi, so in-cluster lookups always hit the internal answer.
+- **[external-dns](../applications/external-dns.md)** — manages public DNS records (Cloudflare zone) and internal DNS records (UniFi webhook). Not a CoreDNS plugin; runs separately and updates the providers from Service, HTTPRoute and DNSEndpoint objects.
+- **Split-horizon DNS** — the UniFi gateway returns the **internal** MetalLB VIP for `*.k8s.n37.ca`; Cloudflare has no public record for them. CoreDNS forwards via the node, which uses UniFi, so in-cluster lookups always get the internal answer.
+
+---
+
+**Last Updated:** 2026-12-19

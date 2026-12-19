@@ -43,7 +43,7 @@ graph LR
 |----------|-------|
 | **Tunnel name** | `homelab-k8s` |
 | **Tunnel UUID** | `c8c74986-4238-4558-9387-905cd91b409b` |
-| **Image** | `cloudflare/cloudflared:2026.10.3` |
+| **Image** | `cloudflare/cloudflared:2026.12.2` (Renovate-tracked) |
 | **Replicas** | 2 (active-active, both connect to Cloudflare edge) |
 | **Namespace** | `lifeonabike` |
 | **Credentials** | SealedSecret `tunnel-credentials` → `credentials.json` |
@@ -230,8 +230,8 @@ spec:
     spec:
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:2024.10.0
-          args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "run"]
+          image: cloudflare/cloudflared:2026.12.2
+          args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "--metrics", "0.0.0.0:8080", "run"]
           resources:
             requests:
               cpu: 10m
@@ -254,6 +254,10 @@ spec:
           secret:
             secretName: tunnel-credentials
 ```
+
+### Monitoring
+
+`--metrics 0.0.0.0:8080` exposes cloudflared's Prometheus metrics; `manifests/base/lifeonabike/cloudflared-podmonitor.yaml` scrapes them, and the alerts are in `manifests/base/kube-prometheus-stack/cloudflared-alerts.yaml` (for example `CloudflaredTunnelDown`).
 
 ---
 
@@ -288,4 +292,4 @@ Navigate to **Zero Trust → Networks → Tunnels** in the Cloudflare dashboard.
 
 ---
 
-**Last Updated:** 2026-06-01
+**Last Updated:** 2026-12-19
