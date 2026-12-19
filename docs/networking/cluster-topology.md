@@ -32,7 +32,7 @@ graph TB
 
     subgraph external ["External"]
         client["External Client\n10.0.1.0/24"]
-        nas["Synology NAS\n10.0.1.204"]
+        udr["UniFi gateway DNS\n10.0.10.1"]
     end
 
     client -->|"HTTPS\n*.k8s.n37.ca"| metallb
@@ -44,7 +44,7 @@ graph TB
     zt1 -->|"HBONE :15008"| podD
 
     podA -->|"DNS query"| coredns
-    coredns -->|"upstream"| nas
+    coredns -->|"upstream (via node resolver)"| udr
 ```
 
 ## Path 1 — External client → backend service
@@ -71,7 +71,7 @@ sequenceDiagram
 
 **Key details:**
 
-- MetalLB runs in L2 mode (chart 0.16.1 with `frrk8s.enabled: false`). One node at a time owns each VIP via gratuitous ARP. Failover takes ~10 seconds.
+- MetalLB runs in L2 mode (chart 0.16.2 with `frrk8s.enabled: false`). One node at a time owns each VIP via gratuitous ARP. Failover takes ~10 seconds.
 - The [LAN gateway](../applications/lan-gateway.md) is the only L7 router (it replaced ingress-nginx and 10.0.10.10 on 2026-11-15). For forward-auth hosts it asks oauth2-proxy through Envoy ext_authz before forwarding.
 - The gateway terminates TLS for every host. To ambient backends (default, argo-workflows, flink-demo, localstack, and the argocd-server pod) it sends HTTP inside HBONE mTLS, as above. To non-ambient backends (falco, uptime-kuma, zot, oauth2-proxy, lifeonabike) it connects straight to the pod port in plain HTTP.
 - The Service uses `externalTrafficPolicy: Cluster`, so the VIP does not have to move when one gateway replica goes away.
@@ -160,7 +160,7 @@ sequenceDiagram
     participant Pod as Pod (any ns)
     participant CD as CoreDNS<br/>kube-dns 10.96.0.10
     participant NodeRes as Node /etc/resolv.conf
-    participant UDR as UDR 10.0.1.1
+    participant UDR as UDR (10.0.10.1 on VLAN 10)
     participant Up as Upstream<br/>(Cloudflare / Google)
 
     Pod->>CD: nslookup external.example
@@ -196,3 +196,7 @@ See [Network Policies → Gotchas](../security/network-policies.md#gotchas) for 
 - **[Istio Ambient Mesh](../applications/istio.md)** — HBONE protocol, ztunnel internals
 - **[MetalLB](../applications/metallb.md)** — L2 announcer config, VIP pool
 - **[Network Policies](../security/network-policies.md)** — full policy reference and gotchas
+
+---
+
+**Last Updated:** 2026-12-19
