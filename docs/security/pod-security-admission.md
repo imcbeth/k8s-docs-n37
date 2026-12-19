@@ -32,6 +32,8 @@ Fixed in PR #1086, which labelled the 13 namespaces holding our own workloads.
 | `baseline` (with `warn`/`audit` at `restricted`) | `argo-events`, `external-dns`, `lifeonabike`, `flink-operator`, `kafka`, `tempo`, `trivy-system`, `velero` |
 | `privileged` (explicit) | `synology-csi` |
 
+Also labelled, but not by us (verified 2026-12-19): `gatekeeper-system` is `restricted` (set by the Gatekeeper chart), `calico-system` and `tigera-operator` are `privileged` (set by the Tigera operator), and `velero-restore-test`, the restore validator's scratch namespace, is `baseline`. Every other namespace has no `enforce` label and is admitted at `privileged`.
+
 Every `baseline` namespace also carries:
 
 ```yaml
@@ -137,3 +139,7 @@ kubectl get events -A --field-selector type=Warning \
 - [Network Policies](./network-policies.md) — the other half of namespace isolation
 - [Runtime Security](./runtime-security.md) — Falco, Trivy and Gatekeeper
 - [Resource Quotas](./resource-quotas.md) — object-count caps per namespace
+
+---
+
+**Last Updated:** 2026-12-19

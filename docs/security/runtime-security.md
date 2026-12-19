@@ -31,7 +31,7 @@ Trivy Operator continuously scans workloads for:
 
 ### Configuration
 
-**Helm Chart:** `aquasecurity/trivy-operator` v0.37.0 (appVersion 0.35.0)
+**Helm Chart:** `aquasecurity/trivy-operator` v0.39.0 (appVersion 0.37.0; as of 2026-12-19)
 
 ```yaml
 # Key configuration from values.yaml
@@ -100,7 +100,7 @@ Falco monitors system calls in real-time to detect:
 
 ### Configuration
 
-**Helm Chart:** `falcosecurity/falco` v9.2.1 (Falco engine 0.45.1, falcoctl 0.14.2)
+**Helm Chart:** `falcosecurity/falco` v9.2.2 (Falco engine 0.45.2, falcoctl 0.14.3; as of 2026-12-19)
 
 ```yaml
 # Key configuration from values.yaml
@@ -188,7 +188,7 @@ OPA Gatekeeper operates as a ValidatingAdmissionWebhook to enforce policies on r
 
 ### Configuration
 
-**Helm Chart:** `open-policy-agent/gatekeeper` v3.23.1
+**Helm Chart:** `open-policy-agent/gatekeeper` v3.24.0 (as of 2026-12-19)
 
 ```yaml
 # Key configuration from values.yaml
@@ -348,4 +348,4 @@ kubectl exec -it <any-pod> -- cat /etc/shadow
 
 ---
 
-**Last Updated:** 2026-02-07
+**Last Updated:** 2026-12-19
