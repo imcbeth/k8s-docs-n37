@@ -12,7 +12,7 @@ Gateway API `Gateway` with class `istio`: istiod (already running for the ambien
 generates an Envoy Deployment and a LoadBalancer Service for it, so it added no new
 controller to the cluster.
 
-It replaced [ingress-nginx](./ingress-nginx.md), which upstream retired (v1.15.1 was the
+It replaced ingress-nginx, which upstream retired (v1.15.1 was the
 final release). The migration ran on 2026-11-15:
 
 | Phase | What | Result |
@@ -24,7 +24,7 @@ final release). The migration ran on 2026-11-15:
 | Item | Value |
 |------|-------|
 | Gateway | `istio-system/lan-gateway` |
-| Generated Deployment / Service | `lan-gateway-istio` (Envoy, `docker.io/istio/proxyv2` image since Istio 1.31.4) |
+| Generated Deployment / Service | `lan-gateway-istio` (Envoy, `docker.io/istio/proxyv2:1.31.6`; follows istiod's version) |
 | LoadBalancer IP | **10.0.10.11** (MetalLB, `metallb.io/loadBalancerIPs` annotation) |
 | ArgoCD Application | `istio-gateway`, sync wave -4 (after istiod and falco) |
 | Manifests | `manifests/base/istio-gateway/` (plain YAML, no kustomization) |
@@ -258,5 +258,5 @@ curl --resolve <host>:443:10.0.10.11 https://<host>/
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19
 **Managed By:** ArgoCD (`manifests/applications/istio-gateway.yaml`)

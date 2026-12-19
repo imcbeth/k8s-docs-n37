@@ -12,7 +12,7 @@ Chaos Mesh is a CNCF incubating chaos engineering platform that enables controll
 | Property | Value |
 |----------|-------|
 | **Namespace** | `chaos-mesh` |
-| **Chart** | `chaos-mesh/chaos-mesh` v2.8.9 (as of 2026-11-28, verified against the cluster; images v2.8.9) |
+| **Chart** | `chaos-mesh/chaos-mesh` v2.8.10 (as of 2026-12-19, verified against the cluster; images v2.8.10, still from ghcr.io). 2.8.10 narrowed the chart's RBAC from `*` to explicit verbs |
 | **ArgoCD App** | `chaos-mesh` (project: `infrastructure`, wave: `-3`) |
 | **Architecture** | ARM64 (`ghcr.io/chaos-mesh/*` images, set explicitly with `images.registry: ghcr.io`) |
 | **Dashboard** | Port-forward only (no external ingress) |
@@ -286,7 +286,9 @@ If controller-manager logs show:
 tls: failed to verify certificate: x509: certificate signed by unknown authority "chaos-mesh-ca"
 ```
 
-The chaos-daemon pods have stale certs from before a chart upgrade regenerated the CA. Chart lifecycle rotates the CA in Secrets (`chaos-mesh-daemon-certs`, `chaos-mesh-daemon-client-certs`, `chaos-mesh-webhook-certs`, `chaos-mesh-chaosd-client-certs`) but does NOT restart chaos-daemon pods to pick them up.
+The chaos-daemon pods have stale certs from before a chart upgrade regenerated the CA. The chart generates a new CA in the cert Secrets (`chaos-mesh-daemon-certs`, `chaos-mesh-daemon-client-certs`, `chaos-mesh-webhook-certs`, `chaos-mesh-chaosd-client-certs`) on every render and does NOT restart chaos-daemon pods.
+
+**Prevented since 2026-11:** the Application ignores those Secrets' `/data` and syncs with `RespectIgnoreDifferences=true`, so a sync keeps the live CA. That is how the 2026-11-18 run broke (a sync rewrote the secrets, the controller later restarted with the new CA). After an upgrade, check by hashing `ca.crt` in the cert Secrets before and after the sync; on 2026-12-19 (2.8.10) the hashes were unchanged. If it happens anyway:
 
 ```bash
 kubectl rollout restart daemonset -n chaos-mesh chaos-daemon
@@ -387,4 +389,4 @@ kubectl get pods -n chaos-mesh -l app.kubernetes.io/component=chaos-daemon -o wi
 
 ---
 
-**Last Updated:** 2026-04-25
+**Last Updated:** 2026-12-19

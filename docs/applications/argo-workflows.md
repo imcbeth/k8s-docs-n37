@@ -14,8 +14,8 @@ Argo Workflows is the workflow engine for orchestrating parallel jobs on Kuberne
 |----------|-------|
 | **Namespace** | `argo-workflows` |
 | **Helm Chart** | `argo/argo-workflows` |
-| **Chart Version** | **2.0.19** (as of 2026-11-28, verified against the cluster; the 1.x → 2.x major bump was Renovate PR #885 on 2026-09-07) |
-| **App Version** | v4.1.6 |
+| **Chart Version** | **2.0.22** (as of 2026-12-19, verified against the cluster; the 1.x → 2.x major bump was Renovate PR #885 on 2026-09-07) |
+| **App Version** | v4.1.7 |
 | **ArgoCD App** | `argo-workflows` |
 | **UI URL** | `https://workflows.k8s.n37.ca` |
 | **Auth** | GitHub SSO via oauth2-proxy |
@@ -83,7 +83,7 @@ sequenceDiagram
     participant Sensor as Argo Events<br/>Sensor
     participant AW as Argo Workflows
     participant Git as alpine/git:v2.52.0<br/>(clone step)
-    participant Kaniko as kaniko:v1.24.0<br/>(build step)
+    participant Kaniko as kaniko:v1.29.3<br/>(build step)
     participant Zot as Zot Registry<br/>zot.zot.svc.cluster.local:5000
     participant K8s as Kubernetes<br/>deploy/web (lifeonabike ns)
 
@@ -108,10 +108,10 @@ sequenceDiagram
 | Step | Image | Action |
 |------|-------|--------|
 | `clone` | `alpine/git:v2.54.1` | Shallow-clones the app repo, captures git SHA |
-| `build` | `gcr.io/kaniko-project/executor:v1.24.0` | Builds the Docker image, pushes **only** the `<sha>` tag to Zot |
-| `scan` | `mirror.gcr.io/aquasec/trivy:0.76.2` | `image-gate/scan`: fails on any CRITICAL with a fixed version |
+| `build` | `ghcr.io/osscontainertools/kaniko:v1.29.3` | Builds the Docker image, pushes **only** the `<sha>` tag to Zot. The `osscontainertools` fork replaced `gcr.io/kaniko-project/executor` on 2026-12-07 after upstream was archived; v1.29 turns on about 20 former feature flags by default, and a test build was equivalent to the old image |
+| `scan` | `mirror.gcr.io/aquasec/trivy:0.77.0` | `image-gate/scan`: fails on any CRITICAL with a fixed version |
 | `promote` | `gcr.io/go-containerregistry/crane:v0.22.1` | `image-gate/promote`: retags the scanned `<sha>` as `latest` |
-| `deploy` | `alpine/k8s:1.37.3` | Runs `kubectl rollout restart deployment/web -n lifeonabike` |
+| `deploy` | `alpine/k8s:1.37.4` | Runs `kubectl rollout restart deployment/web -n lifeonabike` |
 
 ### Key Configuration
 
@@ -199,7 +199,7 @@ The CronWorkflows (cluster-healthcheck, velero-backup-validation) also use Local
 
 ## CronWorkflows
 
-Two CronWorkflows are deployed for automated cluster operations:
+Two CronWorkflows are deployed for automated cluster operations. Both run their kubectl steps on `alpine/k8s:1.37.4` (pinned and Renovate-tracked; `bitnami/kubectl:latest` until 2026-12-19, when a test run of each passed on the new image):
 
 ### cluster-healthcheck
 
@@ -438,4 +438,4 @@ kubectl get rolebindings,clusterrolebindings -A | grep argo
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19

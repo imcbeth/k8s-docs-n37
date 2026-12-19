@@ -12,8 +12,8 @@ Zot is a CNCF incubating, OCI-native container registry. It serves as the cluste
 | Property | Value |
 |----------|-------|
 | **Namespace** | `zot` |
-| **Chart** | `zot/zot` v0.1.136 (as of 2026-12-05, verified against the cluster; Renovate PR #1286) |
-| **Image** | `ghcr.io/project-zot/zot:v2.1.23` (linux/arm64/v8) |
+| **Chart** | `zot/zot` v0.2.2 (as of 2026-12-19, verified against the cluster; Renovate PR #1318, which only changed the ServiceMonitor) |
+| **Image** | `ghcr.io/project-zot/zot:v2.1.24` (linux/arm64/v8) |
 | **ArgoCD App** | `zot` (project: `infrastructure`, wave: `-2`) |
 | **UI / API URL** | `https://registry.k8s.n37.ca` |
 | **Storage** | 50Gi iSCSI PVC (`synology-iscsi-delete`) |
@@ -34,8 +34,8 @@ Additional features enabled in this cluster:
 - **Prometheus metrics** — Scraped via ServiceMonitor at `/metrics`
 - **Storage scrub** — Integrity check runs every 24 hours
 
-:::warning No platform filtering in v2.1.16
-Zot v2.1.16 does **not** support platform/architecture filtering in the sync `Content` struct. The `platforms` key does not exist in this version — using it causes Zot to exit at startup with `"invalid keys: platforms"` → CrashLoopBackOff.
+:::warning No platform filtering in v2.1.16 (not re-tested since)
+Recorded on v2.1.16; the cluster now runs v2.1.24 and the sync config still has no `platforms` key. Zot v2.1.16 does **not** support platform/architecture filtering in the sync `Content` struct. The `platforms` key does not exist in this version — using it causes Zot to exit at startup with `"invalid keys: platforms"` → CrashLoopBackOff.
 
 All multi-arch variants of an image are downloaded on first pull (~41 seconds for `nginx:latest` = 12+ platforms). This is a known limitation. Accept the first-pull latency or increase upstream proxy timeouts. Platform filtering is expected to be added in a future Zot release.
 :::
@@ -215,13 +215,17 @@ This is particularly useful for:
 
 ## Cluster Workloads Using Zot
 
-As of PR #595 (2026-04-25), the following directly-managed workloads pull images through Zot:
+:::warning On-demand sync never refreshes a cached tag
+Zot's on-demand sync fetches an image the first time it is asked for and then serves its own copy. For a mutable tag such as `:latest` that copy is never refreshed: `bitnami/kubectl:latest` stayed at its first pull while Docker Hub rebuilt it, and by 2026-12 it carried 20 critical CVEs. The three CronWorkflows and the CronJob that used it moved to the pinned `docker.io/alpine/k8s:1.37.4` (homelab #1339). Pull only pinned tags through the cache, so Renovate can move them.
+:::
+
+As of 2026-12-19, these running workloads pull through Zot (pull-through cache) or from it (images built in the cluster):
 
 | Workload | Original Registry | Zot Path |
 |----------|------------------|----------|
-| `cluster-healthcheck` CronWorkflow | `docker.io/bitnami/kubectl:latest` | `registry.k8s.n37.ca/bitnami/kubectl:latest` |
-| `velero-backup-validation` CronWorkflow | `docker.io/bitnami/kubectl:latest` | `registry.k8s.n37.ca/bitnami/kubectl:latest` |
-| `compliance-reporter` CronJob (trivy) | `docker.io/bitnami/kubectl:latest` | `registry.k8s.n37.ca/bitnami/kubectl:latest` |
+| `flink-demo` (JobManager, TaskManager) | built in-cluster (Kaniko) | `registry.k8s.n37.ca/flink-demo:2.0.1` |
+| `lifeonabike` web | built in-cluster (Kaniko) | `registry.k8s.n37.ca/lifeonabike/lifeonabike.ca:latest` |
+| `lifeonabike-agent` | built in-cluster (Kaniko) | `registry.k8s.n37.ca/lifeonabike/lifeonabike-agent:latest` |
 | `external-dns-cloudflare` Deployment | `registry.k8s.io/external-dns/external-dns:v0.24.0` | `registry.k8s.n37.ca/external-dns/external-dns:v0.24.0` |
 | `external-dns-unifi` Deployment | `registry.k8s.io/external-dns/external-dns:v0.24.0` | `registry.k8s.n37.ca/external-dns/external-dns:v0.24.0` |
 | `external-dns-unifi-webhook` Deployment | `ghcr.io/kashalls/external-dns-unifi-webhook:v0.9.0` | `registry.k8s.n37.ca/kashalls/external-dns-unifi-webhook:v0.9.0` |
@@ -388,4 +392,4 @@ Zot is a StatefulSet with a RWO iSCSI PVC (`synology-iscsi-delete`). Only one no
 
 ---
 
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-19
