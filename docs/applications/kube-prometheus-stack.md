@@ -11,10 +11,10 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 - **Namespace:** `default`
 - **Helm Chart:** `prometheus-community/kube-prometheus-stack`
-- **Chart Version:** `94.2.2` (as of 2026-11-29, verified against the cluster; Renovate PR #1280, operator unchanged so no CRD changes). The 94 major is the bundled node-exporter chart 6.0: its default filesystem-collector flags moved from `extraArgs` to `defaultArgs`, and `extraArgs` is appended after them. Put only *additional* flags in `prometheus-node-exporter.extraArgs`; copying the defaults there passes them twice and node-exporter will not start. Override `defaultArgs` to change a default. Three chart-major bumps in quick succession: 87→89 (PR #854) and 89→90 (PR #873), both on 2026-09-06/07. Running images (2026-11-29): prometheus-operator `v0.95.2`, prometheus `v3.16.0`, alertmanager `v0.35.1`, grafana `13.3.2-distroless`, kube-state-metrics `v2.20.0`, node-exporter `v1.13.1-distroless`; thanos is in the chart but **not deployed** — see below. Chart v87 upgrade path requires the `crds.upgradeJob` — see Deployment Notes below for the Gatekeeper-compatible values.
-- **App Version:** `v0.95.2` (prometheus-operator)
+- **Chart Version:** `96.9.0` (as of 2026-12-19, verified against the cluster; Renovate PR #1341). 95 brought Grafana chart 15, which refuses to render with `REQ_USERNAME`/`REQ_PASSWORD` sidecar overrides (we set none) and reloads dashboards through a script with k8s-sidecar 2.18.0; 96 makes Alertmanager distroless by default, not applied here because our values pin `quay.io/prometheus/alertmanager:v0.35.1`; 96.9.0 only adds optional Thanos-sidecar Gateway API routes. The 94 major is the bundled node-exporter chart 6.0: its default filesystem-collector flags moved from `extraArgs` to `defaultArgs`, and `extraArgs` is appended after them. Put only *additional* flags in `prometheus-node-exporter.extraArgs`; copying the defaults there passes them twice and node-exporter will not start. Override `defaultArgs` to change a default. Three chart-major bumps in quick succession: 87→89 (PR #854) and 89→90 (PR #873), both on 2026-09-06/07. Running images (2026-12-19): prometheus-operator `v0.96.0`, prometheus `v3.17.0`, alertmanager `v0.35.1`, grafana `13.4.0-distroless`, k8s-sidecar `2.18.0`, kube-state-metrics `v2.21.0`, node-exporter `v1.13.1-distroless`; thanos is in the chart but **not deployed** — see below. Chart v87 upgrade path requires the `crds.upgradeJob` — see Deployment Notes below for the Gatekeeper-compatible values.
+- **App Version:** `v0.96.0` (prometheus-operator)
 - **Deployment:** Managed by ArgoCD
-- **Sync Wave:** `-15` (deploys after UniFi Poller, before cert-manager)
+- **Sync Wave:** `-15` (after UniFi Poller at -20, before Loki at -12)
 
 ## Components
 
@@ -22,11 +22,11 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 **Purpose:** Time-series database for metrics collection and storage
 
-- **Version:** v3.16.0
+- **Version:** v3.17.0
 - **Replicas:** 1
 - **Storage:** 50Gi persistent volume (Synology iSCSI)
-- **Retention:** Configured for long-term metrics storage
-- **Scrape Interval:** Varies by target (default 30s)
+- **Retention:** 30 days (`retention: 30d`, no size cap)
+- **Scrape Interval:** 30s default; some targets override it
 
 **Service Endpoints:**
 
@@ -37,7 +37,7 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 **Purpose:** Metrics visualization and dashboarding
 
-- **Version:** `13.3.2` (`grafana/grafana:13.3.2-distroless`; probes on `/healthz` since chart 93.11.1)
+- **Version:** `13.4.0` (`grafana/grafana:13.4.0-distroless`; probes on `/healthz` since chart 93.11.1)
 - **Replicas:** 1
 - **Authentication:** Admin credentials stored in secret
 - **Datasource:** Pre-configured Prometheus datasource
@@ -53,9 +53,9 @@ The kube-prometheus-stack is a comprehensive monitoring solution that includes P
 
 **Purpose:** Alert routing and notification management
 
-- **Version:** Included with Prometheus Operator
+- **Version:** v0.35.1 (pinned in values; the chart's distroless default is not used)
 - **Replicas:** 1
-- **Configuration:** Managed via PrometheusRule CRDs
+- **Configuration:** routing and receivers in the chart values (`alertmanager.config`); alert rules come from PrometheusRule CRDs
 
 **Service Endpoint:**
 
@@ -139,11 +139,11 @@ Additional scrape configs can be added via `additionalScrapeConfigs` in the valu
 ```yaml
 resources:
   requests:
-    cpu: 500m
-    memory: 2Gi
+    cpu: 100m
+    memory: 1536Mi
   limits:
     cpu: 1000m
-    memory: 4Gi
+    memory: 2Gi   # Gatekeeper's container-limits maximum
 ```
 
 ### Grafana
@@ -460,7 +460,7 @@ Additional PrometheusRule resources deployed:
 
 **Date Implemented:** 2025-12-27
 
-AlertManager is configured to send critical alerts via SMTP email using Gmail:
+AlertManager sends critical and warning alerts by SMTP email through Gmail, and pushes the same alerts to the ntfy phone app (see [ntfy push notifications](#ntfy-push-notifications) below). The example below shows the email part, trimmed:
 
 **Configuration:**
 
@@ -514,17 +514,17 @@ alertmanager:
 
 **Alert Routing:**
 
-- **Critical Severity**: Routed to `email-critical` receiver (emails sent)
-- **Warning/Info Severity**: Routed to `null` receiver (silenced)
-- **Watchdog Alert**: Always silenced (heartbeat alert, not actionable)
+- **Critical severity** → `email-critical`: email plus an ntfy push at priority 5; repeats every 12h
+- **Warning severity** → `email-warning`: email plus an ntfy push at priority 3; repeats every 24h. Until 2026-09-10 warnings fell through to `null` and were silently dropped
+- **Info severity** → `null`, on purpose (capacity and drift signals, read on dashboards); the route exists so the decision is explicit
+- **Watchdog** → `null` (heartbeat alert, not actionable)
+- Alerts are grouped by `namespace` and `alertname`
 
 **SMTP Credentials:**
 
-Stored in Kubernetes Secret (git-crypt encrypted):
+Stored as a SealedSecret (`manifests/base/kube-prometheus-stack/alertmanager-smtp-sealed.yaml`, which unseals to the `alertmanager-smtp-credentials` Secret):
 
 ```bash
-# Secret: alertmanager-smtp-credentials
-# Location: /Users/imcbeth/homelab/secrets/alertmanager-smtp-secret.yaml
 # Fields:
 #   - smtp_username: Gmail address
 #   - smtp_password: Gmail app password (2FA required)
@@ -536,7 +536,23 @@ Stored in Kubernetes Secret (git-crypt encrypted):
 alertmanagerSpec:
   secrets:
     - alertmanager-smtp-credentials
+    - alertmanager-ntfy
 ```
+
+#### ntfy Push Notifications
+
+Both email receivers also push to the ntfy phone app through ntfy.sh, so a Gmail problem does not mean silence. Alertmanager v0.35 has no native ntfy receiver, so each uses a `webhook_configs` entry with ntfy's own templating (`tpl=yes`):
+
+```yaml
+webhook_configs:
+  - url_file: '/etc/alertmanager/secrets/alertmanager-ntfy/url_warning'   # url_critical for criticals
+    send_resolved: false
+    max_alerts: 5
+```
+
+- **The topic is private.** The whole URL, including the topic, the title, priority, tags and the message template, is in the `alertmanager-ntfy` SealedSecret (`url_critical`, `url_warning`). Alertmanager reads the file on each send, so a re-sealed URL takes effect without a reload.
+- **One line per alert.** The message template sends each alert's `summary` and namespace, a `+N more` line when Alertmanager truncated the group, and "Details by email." Descriptions are not sent: they run to 1,196 characters, and on 2026-12-17 five grouped alerts went over ntfy.sh's 4,096-byte limit, so the push was refused with HTTP 400 and not retried. The worst case now is about 923 bytes.
+- **Changing the template** without ever printing the URL: `scripts/ntfy-template-reseal.py` in the homelab repo reads the live secret, swaps only the message parameter, can send a worst-case test push (`--test`), and re-seals (`--write`).
 
 **Email Template Features:**
 
@@ -1257,3 +1273,7 @@ kube-prometheus-stack was migrated from Helm to ArgoCD GitOps management:
 - [Monitoring Overview](../monitoring/overview.md)
 - [ArgoCD](./argocd.md)
 - [Storage Configuration](../storage/synology-csi.md)
+
+---
+
+**Last Updated:** 2026-12-19

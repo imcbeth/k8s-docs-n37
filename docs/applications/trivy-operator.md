@@ -93,7 +93,7 @@ Trivy Operator is deployed via ArgoCD using the official Aqua Security Helm char
 
 **Configuration:** `manifests/base/trivy-operator/values.yaml`
 
-**Version:** Helm chart 0.38.1 (app version 0.36.1, as of 2026-11-02 via Renovate PR #1109)
+**Version:** Helm chart 0.39.0 (app version 0.37.0, as of 2026-12-19 via Renovate PR #1317; scanner image `aquasec/trivy:0.77.0`)
 
 :::note Read the app version from the cluster, not from prose
 This line read "chart 0.32.1 (App version 0.29.0)" while the running image was 0.36.1 — Renovate updates the version it manages and leaves surrounding prose alone, so any transcribed app version drifts. The homelab Application manifest had the same rot and now points at the command instead (homelab PR #1110):
@@ -222,13 +222,13 @@ kubectl get clustercompliancereport k8s-nsa-1.0 -o yaml
 
 #### Weekly Compliance Summary CronJob
 
-A weekly CronJob (`compliance-report-summary`, deployed 2026-03-01) collects compliance data and posts a summary to AlertManager:
+A weekly CronJob (`compliance-reporter`, deployed 2026-03-01) collects compliance data and posts a summary to AlertManager:
 
 - **Schedule:** Monday 8:00 AM UTC
-- **Image:** `registry.k8s.n37.ca/bitnami/kubectl:latest` (via Zot proxy; includes kubectl, jq, curl)
+- **Image:** `docker.io/alpine/k8s:1.37.4` (kubectl, jq, curl; runs as UID 65532 with `HOME=/tmp`). It used `bitnami/kubectl:latest` until 2026-12-19: zot never refreshes a cached `:latest` tag, so that image froze with 20 critical CVEs (homelab #1339)
 - **Data collected:** All 4 ClusterComplianceReports (pass/fail/total) + vulnerability summary
 - **Delivery:** POST to AlertManager API as an informational alert
-- **Resources:** 50m/64Mi requests, 100m/128Mi limits
+- **Resources:** 50m/192Mi requests, 200m/384Mi limits
 - **RBAC:** Dedicated ServiceAccount with read-only access to compliance and vulnerability CRDs
 
 **Configuration files:**
@@ -290,7 +290,7 @@ mailed.
 |-------|----------|------------|
 | `ClusterRoleRBACIssuesIncreased` | warning | ClusterRole Critical or High RBAC findings rose vs. 24h ago (one alert per severity) |
 | `CriticalVulnerabilitiesIncreased` | warning | CRITICAL count across **running images, each counted once**, rose vs. 24h ago |
-| `ImageCriticalVulnerabilitiesHigh` | warning | A single running image carries >10 CRITICALs, each image counted once (`for: 6h`; localstack 4.14.0 excluded by exact tag) |
+| `ImageCriticalVulnerabilitiesHigh` | warning | A single running image carries >10 CRITICALs, each image counted once (`for: 6h`; localstack 4.14.0 and uptime-kuma 2.5.13 excluded by exact tag) |
 | `HighVulnerabilitiesIncreased` | info | HIGH count across running images, each counted once, rose vs. 24h ago |
 | `CriticalConfigurationIssues` | warning | Any Role/ClusterRole config audit report has a Critical finding |
 | `ExposedSecretsDetected` | critical | Critical/High secret found in an image (localstack excluded) |
@@ -355,6 +355,7 @@ The replacement asks two questions that *are* actionable:
     max by (image_repository, image_tag) (
       trivy:running_image_vulnerabilities:max{severity="Critical"}
         unless trivy:running_image_vulnerabilities:max{image_repository="localstack/localstack", image_tag="4.14.0"}
+        unless trivy:running_image_vulnerabilities:max{image_repository="louislam/uptime-kuma", image_tag="2.5.13"}
     ) > 10
   for: 6h
 ```
@@ -401,7 +402,9 @@ standing total that was fair, but a 24h delta is exactly where they show up.
 Summing raw reports had it reporting `bitnami/kubectl:latest` (used by three CronJobs) as 60 criticals
 for 20 unique. With each running image counted once, two exemptions were no longer needed and were
 removed: argo-events v1.9.11 (7 unique, below the threshold) and argocd v3.5.6 (no longer running).
-localstack 4.14.0 stays exempt. bitnami/kubectl still fires, correctly: replacing it is TODO O27.
+localstack 4.14.0 stays exempt.
+
+**2026-12-19:** bitnami/kubectl was replaced by `alpine/k8s:1.37.4` (0 criticals) in all four places it ran, which cleared its alert once the last finished Jobs that referenced it were deleted. uptime-kuma 2.5.13 (13 criticals, all in bundled chromium, Node packages and Go 1.20.5; the newest stable release) was accepted and exempted by exact tag, so the next release is evaluated again automatically. An exemption is always pinned to one tag, with a comment saying why.
 
 ### Metrics
 
@@ -680,3 +683,7 @@ operator:
 - **Helm Chart**: [github.com/aquasecurity/trivy-operator/tree/main/deploy/helm](https://github.com/aquasecurity/trivy-operator/tree/main/deploy/helm)
 - **Trivy Documentation**: [aquasecurity.github.io/trivy/](https://aquasecurity.github.io/trivy/)
 - **CRD Reference**: [aquasecurity.github.io/trivy-operator/latest/docs/crds/](https://aquasecurity.github.io/trivy-operator/latest/docs/crds/)
+
+---
+
+**Last Updated:** 2026-12-19

@@ -4,8 +4,8 @@
 
 Istio Ambient mode provides a sidecarless service mesh architecture for the homelab cluster. It handles mTLS encryption, L4 authorization, and telemetry without injecting sidecar proxies into application pods.
 
-**Version:** 1.31.4 (Helm charts: base, istiod, cni, ztunnel; images `docker.io/istio`)
-**Last Updated:** 2026-11-28
+**Version:** 1.31.6 (Helm charts: base, istiod, cni, ztunnel; images `docker.io/istio`)
+**Last Updated:** 2026-12-19
 
 :::info 1.30.8 → 1.31.4 (2026-11-28)
 The charts used to come from `istio-release.storage.googleapis.com/charts`, which stopped at 1.31.0-rc.0, so Renovate never proposed 1.31 and 1.30's end of life (2026-12-16) would have passed silently. Done in two PRs (homelab `runbooks/k8s-1.37-upgrade.md`, Phase 2; TODO O25):
@@ -25,7 +25,8 @@ Subsequent patch bumps:
 - **1.30.2** (2026-07-16, PR #782)
 - **1.30.3** (2026-07-22, PR #826)
 - **1.30.4** (2026-09-06, PR #870)
-- 1.30.5–1.30.8 via Renovate; **1.31.4** on 2026-11-28 (see above) — current
+- 1.30.5–1.30.8 via Renovate; **1.31.4** on 2026-11-28 (see above)
+- **1.31.5** (2026-12-07, PR #1292) and **1.31.6** (2026-12-19, PR #1331) — current. Each applied in wave order (base, then istiod + ztunnel, then cni); 7 proxies on the new version and the LAN gateway `Programmed` afterwards
 
 All patches applied cleanly through auto-sync. Ambient-mode has been stable through the 1.30.x line.
 :::

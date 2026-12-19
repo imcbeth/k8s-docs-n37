@@ -14,15 +14,19 @@ Argo Events is the event-driven automation layer that bridges external events (G
 |----------|-------|
 | **Namespace** | `argo-events` |
 | **Helm Chart** | `argo/argo-events` |
-| **Chart Version** | 2.4.26 (as of 2026-09-06, via Renovate PR #850) |
-| **App Version** | v1.9.10 |
+| **Chart Version** | 2.4.30 (as of 2026-12-19, verified against the cluster; Renovate PR #1310) |
+| **App Version** | v1.9.13 |
 | **ArgoCD App** | `argo-events` |
 | **Sync Wave** | -8 |
-| **EventBus** | JetStream (NATS 2.10.10) |
+| **EventBus** | JetStream (`nats:2.10.29`) |
 
-## Vulnerability status (reviewed 2026-09-11)
+## Vulnerability status
 
-`v1.9.11` carries **4 unique CRITICAL CVEs**, all in vendored Go dependencies:
+:::info Resolved by v1.9.13 (2026-12-19)
+`v1.9.13` has **0 CRITICAL** and 4 HIGH (Trivy, each image counted once). The record below is kept because its lessons (count unique CVEs, never chase `latest`) still apply.
+:::
+
+As reviewed on 2026-09-11, `v1.9.11` carried **4 unique CRITICAL CVEs**, all in vendored Go dependencies:
 
 | CVE | Component | Fixed in |
 |---|---|---|
@@ -87,7 +91,7 @@ sources:
   # 1. Helm chart
   - repoURL: https://argoproj.github.io/argo-helm
     chart: argo-events
-    targetRevision: 2.4.28
+    targetRevision: 2.4.30
     helm:
       releaseName: argo-events
       valueFiles:
@@ -300,4 +304,4 @@ kubectl exec -n lifeonabike deploy/cloudflared -- \
 
 ---
 
-**Last Updated:** 2026-06-01
+**Last Updated:** 2026-12-19

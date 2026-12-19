@@ -11,23 +11,19 @@ ArgoCD is a declarative, GitOps continuous delivery tool for Kubernetes that aut
 
 - **Namespace:** `argocd`
 - **Helm Chart:** `argoproj/argo-cd`
-- **Chart Version:** `10.20.0` (Argo CD v3.6.3; as of 2026-11-29, verified against the cluster; Renovate PR #1278). Since 10.20.0 the repo-server and Redis pods do not mount a service-account token (neither calls the API; set it back only for a CMP sidecar or Vault plugin), and the notifications controller gets a ClusterRole only for apps-in-any-namespace or self-service, neither used here. Major bump 9.7.1 → 10.x on 2026-07-16 required opting out of the chart's new default NetworkPolicies (`global.networkPolicy.create: false`) — see Deployment Notes below.
-- **App Version:** `v3.6.3`
+- **Chart Version:** `10.20.12` (Argo CD v3.6.6; as of 2026-12-19, verified against the cluster; Renovate PR #1311). Since 10.20.0 the repo-server and Redis pods do not mount a service-account token (neither calls the API; set it back only for a CMP sidecar or Vault plugin), and the notifications controller gets a ClusterRole only for apps-in-any-namespace or self-service, neither used here. Major bump 9.7.1 → 10.x on 2026-07-16 required opting out of the chart's new default NetworkPolicies (`global.networkPolicy.create: false`) — see Deployment Notes below.
+- **App Version:** `v3.6.6`
 - **Deployment:** Self-managed via ArgoCD
-- **Sync Wave:** `-50` (first application to deploy)
+- **Sync Wave:** `-50` (after `tigera-operator` at -100; everything else follows)
 - **Sync Options:** `ServerSideApply=true`
 - **URL:** `https://argocd.k8s.n37.ca`
 
-:::info Version Update (2026-02-05)
-Upgraded from chart 9.2.4 to 9.4.1. Server-Side Apply enabled (PR #376) for better handling of large CRDs and reduced sync conflicts.
-:::
+:::info Version history
 
-:::info Version Update (2026-04-25)
-Upgraded chart 9.5.3 → 9.5.4, app v3.3.8. Application Controller memory limit bumped from 1536Mi → 2Gi after OOMKill at 31 apps under v3.3.8 (PR #590). Gatekeeper enforces a 2Gi hard ceiling — this is the maximum available.
-:::
-
-:::info Version Update (2026-06-01)
-Upgraded chart 9.5.4 → 9.5.17, app v3.3.8 → v3.4.3 via Renovate batch.
+- **2026-12-16:** chart 10.20.12 / v3.6.6. The rollout refreshed every app at once and OOM-killed the repo-server at its 512Mi limit; the stale `.git/HEAD.lock` it left in the cache emptyDir kept 29 apps at sync `Unknown` until removed. Repo-server limit raised to **1Gi** (homelab #1320). See [Troubleshooting](#many-apps-at-sync-unknown-stale-headlock).
+- **2026-07-16:** chart 9.7.1 → 10.x (opted out of the chart's default NetworkPolicies).
+- **2026-04-25:** Application Controller memory 1536Mi → 2Gi after an OOM kill at 31 apps (PR #590). Gatekeeper's 2Gi ceiling makes this the maximum.
+- **2026-02-05:** Server-Side Apply enabled (PR #376).
 :::
 
 ## Purpose
@@ -67,7 +63,7 @@ graph LR
     Ctrl --> API
 ```
 
-### Application Structure (~40 apps, sync-wave ordered)
+### Application Structure (38 apps, sync-wave ordered)
 
 ```mermaid
 graph TB
@@ -604,6 +600,27 @@ kubectl logs -n argocd deployment/argocd-application-controller
 kubectl logs -n argocd deployment/argocd-repo-server
 ```
 
+### Many Apps at Sync `Unknown`: Stale `HEAD.lock`
+
+**Symptom:** many Applications (29 on 2026-12-16) go to sync status `Unknown` at once, usually right after an Argo CD upgrade, and refreshing does not help. The repo-server logs show `Unable to create '/tmp/_argocd-repo/<uuid>/.git/HEAD.lock': File exists`.
+
+**Cause:** the repo-server was killed (for example OOM) in the middle of a `git checkout`. The lock lives in the repo cache, an emptyDir that survives container restarts, so every later checkout of that repository fails.
+
+**Fix:**
+
+```bash
+# 1. Find the lock path
+kubectl logs -n argocd deploy/argocd-repo-server --tail=200 | grep -o "/tmp/_argocd-repo/[^']*HEAD.lock" | sort -u
+
+# 2. Make sure no git process is still running
+kubectl exec -n argocd deploy/argocd-repo-server -- ps aux | grep -v grep | grep git
+
+# 3. Remove the lock, then hard-refresh the apps
+kubectl exec -n argocd deploy/argocd-repo-server -- rm /tmp/_argocd-repo/<uuid>/.git/HEAD.lock
+```
+
+The memory limit was raised to 1Gi so the upgrade-time refresh storm no longer triggers the OOM.
+
 ### Git Repository Connection Issues
 
 **Test SSH key:**
@@ -701,8 +718,8 @@ To modify ArgoCD settings:
 **Repo Server:**
 
 - CPU: 25m request / 500m limit
-- Memory: 256Mi request / 512Mi limit
-- Spikes to 400Mi+ when generating large manifests (tigera-operator, kube-prometheus-stack)
+- Memory: 256Mi request / **1Gi limit** (512Mi until 2026-12-16)
+- 30-day peak 492Mi before the 2026-12-16 OOM kill; an upgrade that refreshes every app at once pushes it past 512Mi
 
 **API Server:**
 
@@ -714,7 +731,9 @@ To modify ArgoCD settings:
 - CPU: 10m request / 100m limit
 - Memory: 64Mi request / 128Mi limit
 
-**Total:** ~1.4Gi memory requests across all ArgoCD components on the Raspberry Pi cluster.
+**Dex, ApplicationSet and Notifications controllers:** 64Mi / 64Mi / 32Mi requests.
+
+**Total:** ~2.6Gi memory requests across all ArgoCD components (2Gi of it the two controller replicas), as of 2026-12-19.
 
 :::warning Application Controller Memory
 The 2Gi limit is the hard ceiling enforced by OPA Gatekeeper's `container-limits` constraint. If the controller OOMKills again at 2Gi, the constraint itself would need to be relaxed — not a straightforward change.
@@ -732,3 +751,7 @@ The 2Gi limit is the hard ceiling enforced by OPA Gatekeeper's `container-limits
 - [ArgoCD Official Documentation](https://argo-cd.readthedocs.io/)
 - [ArgoCD GitHub Repository](https://github.com/argoproj/argo-cd)
 - [Helm Chart Repository](https://github.com/argoproj/argo-helm)
+
+---
+
+**Last Updated:** 2026-12-19
