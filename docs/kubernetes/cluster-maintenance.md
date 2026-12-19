@@ -428,7 +428,7 @@ kubectl get ds -A -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,
 | calico-node, csi-node-driver, chaos-daemon, node-exporter, falco, istio-cni-node, ztunnel, kube-proxy, alloy, metallb-speaker, pvc-mount-monitor | 5 |
 | loki-canary, synology-csi-node | 4 (worker-only) |
 
-**13 DaemonSets total** — 11 across all nodes, 2 worker-only. Verified 2026-10-26.
+**13 DaemonSets total** — 11 across all nodes, 2 worker-only. Verified 2026-12-19.
 
 ### Step 8: Metrics API
 
@@ -511,19 +511,19 @@ Expect **98 total, 0 down** (count as of 2026-10-26). A target down with
 
 Application status is necessary but not sufficient. Several failure modes leave every
 application `Synced + Healthy`, so compare against these counts after any maintenance.
-Values as of **2026-10-26**:
+Values as of **2026-12-19**:
 
 | Check | Expected |
 |---|---|
 | Applications `Synced + Healthy` | 38 / 38 |
 | Nodes `Ready` | 5 / 5 |
-| Running pods | ~143 |
-| PVCs `Bound` | 8 / 8 |
-| VolumeAttachments | 8 |
+| Running pods | ~148 |
+| PVCs `Bound` | 11 / 11 |
+| VolumeAttachments | 10 (iSCSI; the NFS inbox has none) |
 | Certificates `Ready` | 11 / 11 |
 | DaemonSets at desired count | 13 / 13 |
-| CronJobs with `suspend=false` | 6 / 6 |
-| **Prometheus targets up** | **98 / 98** |
+| CronJobs with `suspend=false` | 7 / 7 |
+| **Prometheus targets up** | **108 / 108** |
 | `loki` `whenScaled` | `Retain` |
 | `--bind-address` on controller-manager + scheduler | `0.0.0.0` |
 
@@ -615,3 +615,7 @@ These procedures are also available as Claude Code slash commands:
 |---------|---------|
 | `/cluster-shutdown` | Execute graceful cluster shutdown |
 | `/cluster-healthcheck` | Run post-maintenance health check |
+
+---
+
+**Last Updated:** 2026-12-19

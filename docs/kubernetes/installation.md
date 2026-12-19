@@ -97,11 +97,15 @@ runc --version
 ## Install CNI
 
 ```bash
-curl -LO https://github.com/containernetworking/plugins/releases/download/v1.9.0/cni-plugins-linux-arm-v1.9.0.tgz
+curl -LO https://github.com/containernetworking/plugins/releases/download/v1.9.0/cni-plugins-linux-arm64-v1.9.0.tgz
 sudo mkdir -p /opt/cni/bin
-sudo tar -C /opt/cni/bin -xzf cni-plugins-linux-arm-v1.9.0.tgz
+sudo tar -C /opt/cni/bin -xzf cni-plugins-linux-arm64-v1.9.0.tgz
 ls /opt/cni/bin
-rm cni-plugins-linux-arm-v1.9.0.tgz
+rm cni-plugins-linux-arm64-v1.9.0.tgz
+```
+
+Use the `arm64` tarball: the `arm` one is 32-bit and will not run on the Pi 5's 64-bit OS. Calico and istio-cni add their own plugins to this directory later.
+
 ```
 
 ## Install containerd
@@ -119,11 +123,11 @@ rm -rf bin
 
 ```bash
 sudo curl -o /etc/systemd/system/containerd.service https://raw.githubusercontent.com/containerd/containerd/main/containerd.service
-systemctl daemon-reload
-systemctl enable --now containerd
-sudo systemctl enable containerd
-sudo systemctl restart containerd
+sudo systemctl daemon-reload
+sudo systemctl enable --now containerd
 ```
+
+The nodes run containerd with its built-in defaults (there is no `/etc/containerd/config.toml`). kubeadm configures the kubelet with `cgroupDriver: systemd`.
 
 ### Install Firewall
 
@@ -143,8 +147,8 @@ sudo ufw allow 2379:2380/tcp  # etcd server client API
 sudo ufw allow 10250/tcp      # Kubelet API
 sudo ufw allow 10259/tcp      # kube-scheduler
 sudo ufw allow 10257/tcp      # kube-controller-manager
-sudo ufw allow 5000/tcp       # Docker Registry
-sudo ufw allow 30001/tcp      # Docker Registry External
+sudo ufw allow 5000/tcp       # legacy: old in-cluster Docker registry (now zot behind the LAN gateway)
+sudo ufw allow 30001/tcp      # legacy: old registry NodePort
 sudo ufw allow 179/tcp        # Calico BGP
 sudo ufw allow 4789/udp       # Calico VXLAN
 sudo ufw allow 5473/tcp       # Calico Typha
@@ -169,7 +173,7 @@ sudo ufw allow 15021/tcp        # Istio ztunnel health
 sudo ufw allow from 10.0.10.0/24 to any port 9120 proto tcp comment 'metallb speaker metrics'
 ```
 
-These lists match `sudo ufw status` on all five nodes as of 2026-11-15. The
+These lists match `sudo ufw status` on the nodes as of 2026-12-19. The two legacy registry rules on the control plane are no longer needed by anything; a new install can skip them. The
 default policy is deny incoming, allow outgoing, deny routed.
 
 :::warning hostNetwork ports need a ufw rule, not just a NetworkPolicy
@@ -201,7 +205,11 @@ sudo ufw enable
 
 ## Disable Swap
 
+The kubelet expects swap to be off. Ubuntu's Raspberry Pi image has none by default; check, and if `swapon --show` prints anything, turn it off and remove its line from `/etc/fstab`:
+
 ```bash
+swapon --show
+sudo swapoff -a
 sudo nano /etc/fstab
 ```
 
@@ -239,22 +247,15 @@ echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.
 sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list
 ```
 
-helps tools such as command-not-found to work correctly
+Install the packages and hold them, so a routine `apt upgrade` cannot move the cluster to a new version (upgrades go through kubeadm; see [Cluster Configuration](./cluster-configuration.md#kubernetes-upgrade-procedure)):
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y kubelet kubeadm kubectl
+sudo apt-mark hold kubelet kubeadm kubectl
 ```
 
 # Install K8s Kubernetes
-
-```bash
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-```
-
-```bash
-echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
-```
 
 ```bash
 sudo systemctl enable --now kubelet
@@ -298,14 +299,19 @@ kubectl cluster-info
 
 ## Install Calico
 
-```bash
-kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.31.3/manifests/tigera-operator.yaml
-kubectl taint nodes --all node-role.kubernetes.io/control-plane
-```
+Calico runs through the Tigera operator. On a new cluster, apply the homelab repo's `manifests/base/tigera-operator` kustomization once by hand (the operator manifest for Calico v3.33.1, the `Installation` CR with pod CIDR `192.168.0.0/16`, BGP and `IPIPCrossSubnet`, and the Calico API server). When Argo CD is installed it adopts the same kustomization as the `tigera-operator` Application at sync-wave -100.
 
 ```bash
-kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+# From a checkout of the homelab repo
+kubectl create -k manifests/base/tigera-operator
+kubectl get tigerastatus   # wait for calico, apiserver Available
 ```
+
+Use `create`, not `apply`: the operator's CRDs are too large for client-side apply annotations.
+
+Leave the control plane's `node-role.kubernetes.io/control-plane:NoSchedule` taint in place. In this cluster only DaemonSets (Calico, ztunnel, Falco, Alloy, node-exporter and the like) run there; every other workload goes to the four workers.
+
+Do not apply the old manifest-based `calico.yaml` as well; the cluster moved off it in January 2026 and the two conflict.
 
 ## End of Node (Master Only)
 
@@ -330,7 +336,7 @@ kubectl get nodes -o wide
 ## Install Helm
 
 ```bash
-curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
 chmod 700 get_helm.sh
 ./get_helm.sh
 helm version
@@ -341,3 +347,7 @@ helm version
 ___
 
 The cluster was originally installed with ingress-nginx (`kubectl apply` of the upstream `deploy.yaml`). That controller has since been retired. Today, ingress is the [LAN gateway](../applications/lan-gateway.md), a Gateway API `Gateway` that istiod programs. ArgoCD deploys it as the `istio-gateway` Application once Istio is installed; nothing is applied by hand.
+
+___
+
+**Last Updated:** 2026-12-19
