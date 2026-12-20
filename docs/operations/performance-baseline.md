@@ -111,7 +111,7 @@ topk(10,
 
 ## Resource utilization
 
-Cross-reference [Capacity Planning](./capacity-planning.md#current-baseline-2026-06-03) for the per-node CPU + memory snapshot. Steady-state baseline at the time of writing:
+Cross-reference [Capacity Planning](./capacity-planning.md#current-baseline-2026-12-19) for the per-node CPU + memory snapshot. Steady-state baseline at the time of writing:
 
 - CPU 13-32% across workers (idle headroom is large)
 - Memory requests 24-34% per worker

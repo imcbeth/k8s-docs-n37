@@ -523,7 +523,7 @@ Values as of **2026-12-19**:
 | Certificates `Ready` | 11 / 11 |
 | DaemonSets at desired count | 13 / 13 |
 | CronJobs with `suspend=false` | 7 / 7 |
-| **Prometheus targets up** | **108 / 108** |
+| **Prometheus targets up** | **107 / 107** (108 until the second ArgoCD controller was removed, 2026-12-19) |
 | `loki` `whenScaled` | `Retain` |
 | `--bind-address` on controller-manager + scheduler | `0.0.0.0` |
 
