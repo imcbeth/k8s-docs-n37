@@ -140,16 +140,27 @@ Additional scrape configs can be added via `additionalScrapeConfigs` in the valu
 resources:
   requests:
     cpu: 100m
-    memory: 2Gi
+    memory: 1536Mi
   limits:
     cpu: 1000m
     memory: 3Gi   # allowed by the Prometheus-only Gatekeeper constraint
 ```
 
-Raised from 1536Mi/2Gi on 2026-12-19 (homelab #1347): the working set had peaked at 2040Mi of
-the 2Gi limit over 30 days. 3Gi is above the general 2Gi container cap, so the policy was
-changed first (#1346, `container-limits-prometheus`; see [Gatekeeper](./gatekeeper.md#k8scontainerlimits))
-and the limit second, so the restarted pod could not be rejected.
+:::warning Size Prometheus from RSS, not working set
+`container_memory_working_set_bytes` includes TSDB page cache, which grows into whatever the
+limit allows and is reclaimed under pressure. On 2026-12-19 the working set peaked at 2040Mi
+under a 2Gi limit. That looked like memory pressure, so the limit went to 3Gi (homelab #1346
+for the Gatekeeper constraint, then #1347). Within 20 hours the working set reached 2843Mi,
+while **RSS** (`container_memory_rss`, what Prometheus needs) peaked at 1219Mi, against
+1449Mi over the previous 30 days. There were no OOM events at any point.
+
+So the request went back to 1536Mi (#1351), covering RSS. The 3Gi limit stays as page-cache
+headroom, which helps query speed and costs nothing that isn't reclaimable. VPA also sizes
+from the working set, so treat its Prometheus memory target as an upper bound.
+:::
+
+3Gi is above the general 2Gi container cap, so the policy went in before the limit, so the
+restarted pod could not be rejected. See [Gatekeeper](./gatekeeper.md#k8scontainerlimits).
 
 ### Grafana
 
