@@ -181,7 +181,8 @@ limits are choices, not caps. The ArgoCD application controller's 2Gi, for examp
 raised. (`require-resource-limits` still requires every container there to *have* limits.)
 
 **Prometheus exception (2026-12-19, homelab #1346):** two constraints from the same template
-split the `default` namespace by label:
+split the `default` namespace by label. Prometheus uses the extra room for page cache: its
+RSS is about 1.2–1.45Gi (see [kube-prometheus-stack](./kube-prometheus-stack.md)).
 
 | Constraint | Selects | Memory cap |
 |---|---|---|

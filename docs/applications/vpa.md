@@ -40,17 +40,25 @@ Seven `VerticalPodAutoscaler` objects, all `updateMode: "Off"`. Recommendations 
 | `loki/loki` | loki | 203m / 729Mi | 200m/768Mi, limit 1Gi |
 | | loki-sc-rules | 11m / 105Mi | 10m/128Mi, limit 256Mi |
 | `velero/velero` | velero | 25m / 194Mi | 100m/128Mi, limit 256Mi |
-| `default/prometheus` | prometheus | 143m / 2Gi (was capped by the old 2Gi `maxAllowed`, now 3Gi) | 100m/2Gi, limit 3Gi |
+| `default/prometheus` | prometheus | 143m / 2554Mi on 12-20 (inflated by page cache, see below) | 100m/1536Mi, limit 3Gi |
 | | config-reloader | 11m / 50Mi | chart default |
 
 Acted on 2026-12-19 (homelab #1344): the ArgoCD application controller's request went
 1Gi → 1536Mi (30-day peak 1624Mi; its 2Gi limit is a choice, since `argocd` is outside Gatekeeper's `container-limits`), and Loki
 went 512Mi/768Mi → 768Mi/1Gi (30-day peak 684Mi, 89% of the old limit).
 
-Prometheus, resolved the same day: its working set had peaked at 2040Mi against a 2Gi limit,
-with VPA's target pinned at the 2Gi `maxAllowed`. A Prometheus-only Gatekeeper constraint
-allowing 3Gi (#1346) went in first, then Prometheus moved to 2Gi/3Gi and `maxAllowed` to 3Gi
-(#1347). See [Gatekeeper](./gatekeeper.md#k8scontainerlimits).
+Prometheus was a false alarm. Its working set peaked at 2040Mi against a 2Gi limit, so the
+limit went to 3Gi (#1346, #1347). Within 20 hours the working set reached 2843Mi while RSS
+stayed near 1.2Gi: the working set is mostly TSDB page cache, which fills any limit. The
+request went back to 1536Mi (#1351); the 3Gi limit stays as cache headroom. Details on the
+[kube-prometheus-stack page](./kube-prometheus-stack.md).
+
+:::warning VPA memory targets include page cache
+VPA recommends memory from the working set. For workloads that read files heavily
+(Prometheus, Loki), check `container_memory_rss` before acting on a memory target.
+The ArgoCD controller and Loki were checked this way on 2026-12-20: RSS 1599Mi vs a
+1624Mi working set, and 604Mi vs 684Mi, so those changes stand.
+:::
 
 Read them with:
 
