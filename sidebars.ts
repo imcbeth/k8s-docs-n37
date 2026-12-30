@@ -150,6 +150,7 @@ const sidebars: SidebarsConfig = {
         'operations/disaster-recovery',
         'operations/capacity-planning',
         'operations/performance-baseline',
+        'operations/infrastructure-history',
       ],
     },
     {
